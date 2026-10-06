@@ -132,3 +132,9 @@ lib/
    ```bash
    flutter run
    ```
+
+3. **Generate Provider:**
+  ```bash
+  dart run build_runner build --delete-conflicting-outputs
+  ```
+
