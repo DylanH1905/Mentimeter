@@ -1,0 +1,25 @@
+# .NET build output
+**/bin/
+**/obj/
+.vs/
+
+# IDE-local files
+*.user
+*.suo
+*.sln.docstates
+*.slnLaunch.user
+
+# Test and publish output
+**/TestResults/
+**/coverage/
+**/publish/
+**/artifacts/
+
+# Local configuration and secrets
+Api/appsettings.Development.json
+**/appsettings.*.local.json
+**/secrets*.json
+
+# Local SQL Server database files
+*.mdf
+*.ldf

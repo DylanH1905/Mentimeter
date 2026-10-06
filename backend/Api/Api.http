@@ -1,0 +1,23 @@
+@Api_HostAddress = http://localhost:5180
+
+### Register
+POST {{Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+	"name": "Demo Host",
+	"email": "host@example.com",
+	"password": "Mentimeter123!",
+	"confirmPassword": "Mentimeter123!"
+}
+
+### Login
+POST {{Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+	"email": "host@example.com",
+	"password": "Mentimeter123!"
+}
+
+###
