@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mentimeter/app/routes.dart';
-import 'package:provider/provider.dart';
+import 'package:mentimeter/core/themes/app_colors.dart';
 
 class App extends StatelessWidget {
   static const String appName = "Mentimeter";
@@ -10,12 +10,20 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [],
-      child: MaterialApp.router(
-        title: App.appName,
-        routerConfig: appRouter,
+    return MaterialApp.router(
+      title: App.appName,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.green,
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: AppColors.paper,
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+        ),
       ),
+      routerConfig: appRouter,
     );
   }
 }
