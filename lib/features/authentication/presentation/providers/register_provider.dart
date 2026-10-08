@@ -5,7 +5,7 @@ import '../../domain/entities/register_state.dart';
 
 part 'register_provider.g.dart';
 
-@riverpod
+@Riverpod(keepAlive: true)
 class RegisterController extends _$RegisterController {
   
   @override
@@ -13,7 +13,8 @@ class RegisterController extends _$RegisterController {
     return const RegisterState();
   }
 
-  get password => state.password;
+  String get password => state.password ?? '';
+
 
   void setName(String name) {
     state = state.copyWith(name: name);
@@ -31,8 +32,8 @@ class RegisterController extends _$RegisterController {
     state = state.copyWith(confirmPassword: confirmPassword);
   }
 
-  void setAcceptedTerms(bool acceptedTerms) {
-    state = state.copyWith(acceptedTerms: acceptedTerms);
+  void setTermsAccepted(bool termsAccepted) {
+    state = state.copyWith(termsAccepted: termsAccepted);
   }
 
   Future<void> submit() async {
@@ -41,6 +42,7 @@ class RegisterController extends _$RegisterController {
     await AuthApi().register(
       state.email ?? '',
       state.password ?? '',
+      state.confirmPassword ?? '',
       state.name ?? '',
     );
 

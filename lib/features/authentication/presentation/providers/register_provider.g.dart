@@ -20,7 +20,7 @@ final class RegisterControllerProvider
         argument: null,
         retry: null,
         name: r'registerControllerProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -42,7 +42,7 @@ final class RegisterControllerProvider
 }
 
 String _$registerControllerHash() =>
-    r'19131b0f617529eb0e8d40752c5205cb0c884acd';
+    r'47eddf6ff153a20bc8ff6c8c84e57566fb2ee6d4';
 
 abstract class _$RegisterController extends $Notifier<RegisterState> {
   RegisterState build();

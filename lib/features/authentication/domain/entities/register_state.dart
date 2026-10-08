@@ -3,7 +3,7 @@ class RegisterState {
   final String? email;
   final String? password;
   final String? confirmPassword;
-  final bool? acceptedTerms;
+  final bool? termsAccepted;
   final bool? isSubmitting;
 
   const RegisterState({
@@ -11,7 +11,7 @@ class RegisterState {
     this.email = '',
     this.password = '',
     this.confirmPassword = '',
-    this.acceptedTerms = false,
+    this.termsAccepted = false,
     this.isSubmitting = false,
   });
 
@@ -20,7 +20,7 @@ class RegisterState {
     String? email,
     String? password,
     String? confirmPassword,
-    bool? acceptedTerms,
+    bool? termsAccepted,
     bool? isSubmitting,
   }) {
     return RegisterState(
@@ -28,7 +28,7 @@ class RegisterState {
       email: email ?? this.email,
       password: password ?? this.password,
       confirmPassword: confirmPassword ?? this.confirmPassword,
-      acceptedTerms: acceptedTerms ?? this.acceptedTerms,
+      termsAccepted: termsAccepted ?? this.termsAccepted,
       isSubmitting: isSubmitting ?? this.isSubmitting,
     );
   }

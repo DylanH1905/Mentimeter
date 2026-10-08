@@ -97,11 +97,21 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 	});
 builder.Services.AddAuthorization();
 
+const string DevCorsPolicy = "DevCors";
+builder.Services.AddCors(options =>
+{
+	options.AddPolicy(DevCorsPolicy, policy =>
+	{
+		policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+	});
+});
+
 var app = builder.Build();
 
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseHttpsRedirection();
+app.UseCors(DevCorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

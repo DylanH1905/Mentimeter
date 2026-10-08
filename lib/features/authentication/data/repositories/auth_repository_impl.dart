@@ -15,8 +15,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthEntity> register(
     String email,
     String password,
+    String confirmPassword,
     String displayName,
-  ) => api.register(email, password, displayName);
+  ) => api.register(email, password, confirmPassword, displayName);
 
   @override
   Future<void> logout() async {}

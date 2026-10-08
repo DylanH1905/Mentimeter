@@ -8,10 +8,11 @@ class AuthModel extends AuthEntity {
   });
 
   factory AuthModel.fromJson(Map<String, dynamic> json) {
+    final user = json['user'] as Map<String, dynamic>;
     return AuthModel(
-      id: json['id'] as String,
-      email: json['email'] as String,
-      displayName: json['displayName'] as String,
+      id: user['id'].toString(),
+      email: user['email'] as String,
+      displayName: user['name'] as String,
     );
   }
 }

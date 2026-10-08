@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
-import 'package:mentimeter/features/authentication/presentation/providers/register_provider.dart';
+import 'package:mentimeter/features/authentication/presentation/widgets/register/button.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/register/fields/fields.dart';
 
 class RegisterForm extends ConsumerWidget {
@@ -52,31 +52,10 @@ class RegisterForm extends ConsumerWidget {
             PasswordField(),
             const SizedBox(height: 15),
             ConfirmPasswordField(),
-            const SizedBox(height: 13),
-            const TermsCheckbox(),
+            // const SizedBox(height: 13),
+            // const TermsCheckbox(),
             const SizedBox(height: 17),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton(
-                onPressed: () {
-                  if (formKey.currentState?.validate() ?? false) {
-                    ref.read(registerControllerProvider.notifier).submit();
-                  }
-                },
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.green,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                ),
-                child: const Text(
-                  'Create account',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
+            RegisterButton(formKey: formKey),
           ],
         ),
       ),
