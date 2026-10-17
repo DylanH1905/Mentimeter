@@ -13,6 +13,7 @@
                     policy
                         .WithOrigins(
                             "http://localhost:5252",
+                            "http://localhost:59621",
                             "https://localhost:7270")
                         .AllowAnyHeader()
                         .AllowAnyMethod()
