@@ -1,57 +1,67 @@
-using Api.Services;
-using BussinessObjects.DTOs;
 using Microsoft.AspNetCore.Mvc;
+using API.Services.Interfaces;
+using BusinessObjects.DTOs.Users;
 
-namespace Api.Controllers
+namespace API.Controllers
 {
-    [ApiController]
     [Route("api/auth")]
-    public sealed class AuthController(IAuthService authService) : ControllerBase
+    [ApiController]
+    public class AuthController : ControllerBase
     {
-        /// <summary>Registers a host account and returns a JWT.</summary>
-        [HttpPost("register")]
-        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<AuthResponse>> Register(
-            RegisterRequest request,
-            CancellationToken cancellationToken)
-        {
-            var response = await authService.RegisterAsync(request, cancellationToken);
-            if (response is null)
-            {
-                return Conflict(new ProblemDetails
-                {
-                    Status = StatusCodes.Status409Conflict,
-                    Title = "Email already registered",
-                    Detail = "An account with this email already exists."
-                });
-            }
+        private readonly IUserService _userService;
+        private readonly IJWTService _jwtService;
 
-            return Ok(response);
+        public AuthController(IUserService userService, IJWTService jwtService)
+        {
+            _userService = userService;
+            _jwtService = jwtService;
         }
 
-        /// <summary>Authenticates a host account and returns a JWT.</summary>
-        [HttpPost("login")]
-        [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<AuthResponse>> Login(
-            LoginRequest request,
-            CancellationToken cancellationToken)
+        [HttpPost("register")]
+        public async Task<IActionResult> Register(CreateUserRequestDTO dto)
         {
-            var response = await authService.LoginAsync(request, cancellationToken);
-            if (response is null)
-            {
-                return Unauthorized(new ProblemDetails
-                {
-                    Status = StatusCodes.Status401Unauthorized,
-                    Title = "Invalid credentials",
-                    Detail = "The email or password is incorrect."
-                });
-            }
+            var account = await _userService.CreateAsync(dto);
 
-            return Ok(response);
+            var jwt = _jwtService.GenerateToken(account);
+
+            return Ok(new
+            {
+                Token = jwt.Token,
+                ExpiresAt = jwt.ExpiresAt,
+                User = new
+                {
+                    Id = account.Id,
+                    Name = account.Name,
+                    Email = account.Email,
+                }
+            });
+        }
+
+
+        [HttpPost("login")]
+        public async Task<IActionResult> Login(LoginRequestDTO request)
+        {
+            var user = await _userService.AuthenticateAsync(request);
+
+            if (user == null)
+                return Unauthorized("Invalid username or password");
+
+            if (!user.Status)
+                return Unauthorized("Your account has been locked!");
+
+            var jwt = _jwtService.GenerateToken(user);
+
+            return Ok(new
+            {
+                Token = jwt.Token,
+                ExpiresAt = jwt.ExpiresAt,
+                User = new
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email,
+                }
+            });
         }
     }
 }

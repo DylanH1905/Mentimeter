@@ -1,9 +1,9 @@
 # Add migrate: 
-dotnet ef migrations add <MigrateName> -p BussinessObjects -s Api
+dotnet ef migrations add <MigrateName> -p API -s API
 # Run migrate:
-dotnet ef database update -p BussinessObjects -s Api
+dotnet ef database update -p BussinessObjects -s API
 # Drop data:
-dotnet ef database drop -p BussinessObjects -s Api
+dotnet ef database drop -p BussinessObjects -s API
 
 # Clean and build the solution (from the backend directory):
 dotnet clean backend.sln

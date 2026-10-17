@@ -3,7 +3,14 @@ import 'package:mentimeter/core/network/api_client.dart';
 
 class AuthApi {
   Future<AuthModel> login(String email, String password) async {
-    throw UnimplementedError();
+    ApiClient apiClient = ApiClient();
+
+    final response = await apiClient.post(
+      '/auth/login',
+      body: {'email': email, 'password': password},
+    );
+
+    return AuthModel.fromJson(response);
   }
 
   Future<AuthModel> register(

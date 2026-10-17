@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:mentimeter/features/authentication/presentation/pages/forgot_password_page.dart';
 import 'package:mentimeter/features/authentication/presentation/pages/login_page.dart';
 import 'package:mentimeter/features/authentication/presentation/pages/register_page.dart';
 import 'package:mentimeter/features/home/presentation/pages/home_page.dart';
@@ -13,6 +14,10 @@ final appRouter = GoRouter(
       builder: (context, state) => const RegisterPage(),
     ),
     GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (context, state) => const ForgotPasswordPage(),
+    ),
     GoRoute(
       path: '/join',
       builder: (context, state) => const JoinSessionPage(),
