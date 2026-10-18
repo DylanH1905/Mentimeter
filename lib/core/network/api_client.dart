@@ -125,24 +125,12 @@ class ApiClient {
         );
       }
 
-      // Hỗ trợ các format lỗi ASP.NET Core khác.
-      final detail = decoded['detail'];
-      if (detail is String && detail.isNotEmpty) {
-        return _ApiError(code: code, message: detail);
-      }
-
-      final title = decoded['title'];
-      if (title is String && title.isNotEmpty) {
-        return _ApiError(code: code, message: title);
-      }
-
       return _ApiError(code: code, message: 'Request failed.');
     }
 
-    return _ApiError(message: response.reasonPhrase ?? 'Request failed 2.');
+    return _ApiError(message: response.reasonPhrase ?? 'Response format error.');
   }
 
-  /// Flattens ASP.NET Core's `ValidationProblemDetails.errors` map into a single message.
   String? _validationErrorsMessage(Map<String, dynamic> decoded) {
     final errors = decoded['errors'];
     if (errors is! Map<String, dynamic>) return null;

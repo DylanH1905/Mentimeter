@@ -1,4 +1,5 @@
 import '../models/auth_model.dart';
+
 import 'package:mentimeter/core/network/api_client.dart';
 
 class AuthApi {
@@ -13,12 +14,7 @@ class AuthApi {
     return AuthModel.fromJson(response);
   }
 
-  Future<AuthModel> register(
-    String email,
-    String password,
-    String confirmPassword,
-    String displayName,
-  ) async {
+  Future<AuthModel> register(String email, String password, String confirmPassword, String displayName) async {
     ApiClient apiClient = ApiClient();
 
     final response = await apiClient.post(
@@ -32,5 +28,18 @@ class AuthApi {
     );
 
     return AuthModel.fromJson(response);
+  }
+
+  Future<void> forgotPassword(String email) async {
+    ApiClient apiClient = ApiClient();
+
+    final response = await apiClient.post(
+      '/auth/forgot-password',
+      body: {
+        'email': email
+      }
+    );
+
+    return;
   }
 }
