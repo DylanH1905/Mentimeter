@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mentimeter/core/themes/app_colors.dart';
+import 'package:mentimeter/core/widgets/account_menu_button.dart';
 import 'package:mentimeter/features/authentication/presentation/providers/auth_provider.dart';
 
-class HomeAccountCard extends ConsumerWidget {
+class HomeAccountCard extends StatelessWidget {
   const HomeAccountCard({
     super.key,
     required this.name,
@@ -20,7 +21,7 @@ class HomeAccountCard extends ConsumerWidget {
   final String avatar;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(20),
@@ -35,7 +36,9 @@ class HomeAccountCard extends ConsumerWidget {
             radius: 26,
             backgroundColor: AppColors.green,
             child: Text(
-              avatar.isNotEmpty ? avatar : (name.isNotEmpty ? name[0].toUpperCase() : 'U'),
+              avatar.isNotEmpty
+                  ? avatar
+                  : (name.isNotEmpty ? name[0].toUpperCase() : 'U'),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
@@ -63,7 +66,10 @@ class HomeAccountCard extends ConsumerWidget {
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -87,37 +93,7 @@ class HomeAccountCard extends ConsumerWidget {
               ],
             ),
           ),
-          PopupMenuButton<String>(
-            tooltip: 'Account menu',
-            onSelected: (value) {
-              if (value == 'profile') context.go('/profile');
-              if (value == 'logout') {
-                ref.read(authControllerProvider.notifier).logout();
-                if (context.mounted) context.go('/');
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: 'profile',
-                child: Row(
-                  children: [
-                    Icon(Icons.person_rounded),
-                    SizedBox(width: 10),
-                    Text('Profile'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(Icons.logout_rounded),
-                    SizedBox(width: 10),
-                    Text('Sign out'),
-                  ],
-                ),
-              ),
-            ],
+          AccountMenuButton(
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(Icons.more_vert_rounded, color: colors.onSurface),
@@ -127,7 +103,6 @@ class HomeAccountCard extends ConsumerWidget {
       ),
     );
   }
-
 }
 
 class HomeSignOutButton extends ConsumerWidget {
@@ -153,4 +128,3 @@ class HomeSignOutButton extends ConsumerWidget {
     if (context.mounted) context.go('/');
   }
 }
-
