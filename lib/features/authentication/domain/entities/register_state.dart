@@ -5,6 +5,7 @@ class RegisterState {
   final String? confirmPassword;
   final bool? termsAccepted;
   final bool? isSubmitting;
+  final String? errorMessage;
 
   const RegisterState({
     this.name = '',
@@ -13,6 +14,7 @@ class RegisterState {
     this.confirmPassword = '',
     this.termsAccepted = false,
     this.isSubmitting = false,
+    this.errorMessage = '',
   });
 
   RegisterState copyWith({
@@ -22,6 +24,7 @@ class RegisterState {
     String? confirmPassword,
     bool? termsAccepted,
     bool? isSubmitting,
+    String? errorMessage,
   }) {
     return RegisterState(
       name: name ?? this.name,
@@ -30,6 +33,7 @@ class RegisterState {
       confirmPassword: confirmPassword ?? this.confirmPassword,
       termsAccepted: termsAccepted ?? this.termsAccepted,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      errorMessage: errorMessage ?? this.errorMessage,
     );
   }
 }

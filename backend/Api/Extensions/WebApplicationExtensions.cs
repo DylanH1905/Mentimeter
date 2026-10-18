@@ -1,24 +1,27 @@
 ﻿using API.Configurations;
+using API.Middlewares;
 
 namespace API.Extensions
 {
-    public static class WebApplicationExtensions
-    {
-        public static WebApplication UseApiConfiguration(this WebApplication app)
-        {
-            app.UseSwagger();
-            app.UseSwaggerUI();
+	public static class WebApplicationExtensions
+	{
+		public static WebApplication UseApiConfiguration(this WebApplication app)
+		{
+			app.UseSwagger();
+			app.UseSwaggerUI();
 
-            app.UseCors(CorsConfiguration.PolicyName);
+			app.UseCors(CorsConfiguration.PolicyName);
 
-            app.UseAuthentication();
-            app.UseAuthorization();
+			app.UseAuthentication();
+			app.UseAuthorization();
 
-            app.UseStaticFiles();
+			app.UseStaticFiles();
 
-            app.MapControllers();
+			app.UseMiddleware<GlobalExceptionMiddleware>();
+			
+			app.MapControllers();
 
-            return app;
-        }
-    }
+			return app;
+		}
+	}
 }

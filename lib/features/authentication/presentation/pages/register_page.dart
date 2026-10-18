@@ -5,19 +5,40 @@ import 'package:mentimeter/features/authentication/presentation/widgets/register
 import 'package:mentimeter/features/authentication/presentation/widgets/brand.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/signin_link.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/audience_art_work.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mentimeter/features/authentication/presentation/providers/register_provider.dart';
 
-class RegisterPage extends StatefulWidget {
+class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
   @override
-  State<RegisterPage> createState() => _RegisterPageState();
+  ConsumerState<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterPageState extends State<RegisterPage> {
+class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      registerControllerProvider.select((state) => state.errorMessage),
+      (previous, next) {
+        if (next == null || next.isEmpty || next == previous) {
+          return;
+        }
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(next),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.red.shade700,
+            ),
+          );
+      },
+    );
+
     return Scaffold(
       backgroundColor: AppColors.paper,
       body: SafeArea(

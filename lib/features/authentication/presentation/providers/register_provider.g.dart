@@ -42,7 +42,7 @@ final class RegisterControllerProvider
 }
 
 String _$registerControllerHash() =>
-    r'68e162a65d06b00fd0e0d37fb36bcbe1dc80087a';
+    r'97a86303a6eceaa0957142b01a92ecc4b1abc496';
 
 abstract class _$RegisterController extends $Notifier<RegisterState> {
   RegisterState build();

@@ -28,11 +28,19 @@ class ApiClient {
     return _send('GET', path, headers: headers);
   }
 
-  Future<dynamic> post(String path, {Object? body, Map<String, String>? headers}) {
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) {
     return _send('POST', path, body: body, headers: headers);
   }
 
-  Future<dynamic> put(String path, {Object? body, Map<String, String>? headers}) {
+  Future<dynamic> put(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) {
     return _send('PUT', path, body: body, headers: headers);
   }
 
@@ -71,16 +79,67 @@ class ApiClient {
 
   dynamic _decode(http.Response response) {
     final hasBody = response.body.isNotEmpty;
-    final decoded = hasBody ? jsonDecode(response.body) : null;
+
+    dynamic decoded;
+
+    if (hasBody) {
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        // Response không phải JSON hợp lệ.
+        decoded = null;
+      }
+    }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final message = decoded is Map<String, dynamic>
-          ? (_validationErrorsMessage(decoded) ?? decoded['detail'] ?? decoded['title'] ?? response.reasonPhrase ?? 'Request failed')
-          : (response.reasonPhrase ?? 'Request failed');
-      throw ApiException(message.toString(), statusCode: response.statusCode);
+      final error = _parseApiError(decoded, response);
+
+      throw ApiException(
+        error.message,
+        code: error.code,
+        statusCode: response.statusCode,
+      );
     }
 
     return decoded;
+  }
+
+  _ApiError _parseApiError(dynamic decoded, http.Response response) {
+    if (decoded is Map<String, dynamic>) {
+      final code = decoded['code']?.toString();
+
+      // Format response chung của BE.
+      final message = decoded['message'];
+
+      if (message is String && message.trim().isNotEmpty) {
+        return _ApiError(code: code, message: message);
+      }
+
+      // ASP.NET Core ValidationProblemDetails.
+      final validationMessage = _validationErrorsMessage(decoded);
+
+      if (validationMessage != null && validationMessage.isNotEmpty) {
+        return _ApiError(
+          code: code ?? 'VALIDATION_ERROR',
+          message: validationMessage,
+        );
+      }
+
+      // Hỗ trợ các format lỗi ASP.NET Core khác.
+      final detail = decoded['detail'];
+      if (detail is String && detail.isNotEmpty) {
+        return _ApiError(code: code, message: detail);
+      }
+
+      final title = decoded['title'];
+      if (title is String && title.isNotEmpty) {
+        return _ApiError(code: code, message: title);
+      }
+
+      return _ApiError(code: code, message: 'Request failed.');
+    }
+
+    return _ApiError(message: response.reasonPhrase ?? 'Request failed.');
   }
 
   /// Flattens ASP.NET Core's `ValidationProblemDetails.errors` map into a single message.
@@ -93,4 +152,11 @@ class ApiClient {
         .expand((messages) => messages)
         .join(' ');
   }
+}
+
+class _ApiError {
+  final String message;
+  final String? code;
+
+  const _ApiError({required this.message, this.code});
 }

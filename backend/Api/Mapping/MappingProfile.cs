@@ -18,7 +18,7 @@ namespace API.Mapping
         {
             CreateMap<User, UserResponseDTO>();
             CreateMap<CreateUserRequestDTO, User>().ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
-            CreateMap<UpdateUserRequestDTO, User>();
+            CreateMap<UpdateUserRequestDTO, User>().ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
         }
     }
 }

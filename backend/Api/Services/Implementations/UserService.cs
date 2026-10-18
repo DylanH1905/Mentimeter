@@ -1,104 +1,119 @@
 ﻿
+using API.Exceptions;
 using API.Repositories.Interfaces;
 using API.Services.Interfaces;
 using AutoMapper;
+using BusinessObjects.Constants;
 using BusinessObjects.DTOs.Users;
 using BusinessObjects.Models;
 using System.Linq.Expressions;
 
 namespace API.Services.Implementations
 {
-    public class UserService : IUserService
-    {
-        private readonly IUserRepository _repository;
-        private readonly IMapper _mapper;
+	public class UserService : IUserService
+	{
+		private readonly IUserRepository _repository;
+		private readonly IMapper _mapper;
 
-        public UserService(IUserRepository repository, IMapper mapper)
-        {
-            _repository = repository;
-            _mapper = mapper;
-        }
+		public UserService(IUserRepository repository, IMapper mapper)
+		{
+			_repository = repository;
+			_mapper = mapper;
+		}
 
-        public async Task<UserResponseDTO> CreateAsync(CreateUserRequestDTO request, CancellationToken cancellationToken = default)
-        {
-            var user = _mapper.Map<User>(request);
+		public async Task<UserResponseDTO> CreateAsync(CreateUserRequestDTO request, CancellationToken cancellationToken = default)
+		{
+			var user = _mapper.Map<User>(request);
 
-            user.CreatedAt = DateTime.UtcNow;
+			var existed = await _repository.GetFirstAsync(u => u.Email == user.Email);
 
-            await _repository.AddAsync(user, cancellationToken);
+			if (existed != null)
+			{
+				throw new AppException(
+					ResponseCodes.EMAIL_ALREADY_EXISTS,
+					StatusCodes.Status409Conflict,
+					ResponseMessages.EMAIL_ALREADY_EXISTS
+				);
+			}
 
-            await _repository.SaveChangesAsync(cancellationToken);
+			user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
 
-            return _mapper.Map<UserResponseDTO>(user);
-        }
+			user.CreatedAt = DateTime.UtcNow;
 
-        public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-        {
-            var user = await _repository.GetByIdAsync(id, cancellationToken);
+			await _repository.AddAsync(user, cancellationToken);
 
-            if (user is null)
-            {
-                return false;
-            }
+			await _repository.SaveChangesAsync(cancellationToken);
 
-            _repository.Delete(user);
+			return _mapper.Map<UserResponseDTO>(user);
+		}
 
-            await _repository.SaveChangesAsync(cancellationToken);
+		public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+		{
+			var user = await _repository.GetByIdAsync(id, cancellationToken);
 
-            return true;
-        }
+			if (user is null)
+			{
+				return false;
+			}
 
-        public async Task<List<UserResponseDTO>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            var users = await _repository.GetAllAsync(cancellationToken);
+			_repository.Delete(user);
 
-            return _mapper.Map<List<UserResponseDTO>>(users);
-        }
-        public async Task<UserResponseDTO> GetFirstAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
-        {
-            var user = await _repository.GetFirstAsync(predicate, cancellationToken);
+			await _repository.SaveChangesAsync(cancellationToken);
 
-            return _mapper.Map<UserResponseDTO>(user);
-        }
+			return true;
+		}
 
-        public async Task<UserResponseDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        {
-            var user = await _repository.GetByIdAsync(id, cancellationToken);
+		public async Task<List<UserResponseDTO>> GetAllAsync(CancellationToken cancellationToken = default)
+		{
+			var users = await _repository.GetAllAsync(cancellationToken);
 
-            return user is null
-                ? null
-                : _mapper.Map<UserResponseDTO>(user);
-        }
+			return _mapper.Map<List<UserResponseDTO>>(users);
+		}
+		public async Task<UserResponseDTO> GetFirstAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
+		{
+			var user = await _repository.GetFirstAsync(predicate, cancellationToken);
 
-        public async Task<bool> UpdateAsync(int id, UpdateUserRequestDTO request, CancellationToken cancellationToken = default)
-        {
-            var user = await _repository.GetByIdAsync(id, cancellationToken);
+			return _mapper.Map<UserResponseDTO>(user);
+		}
 
-            if (user is null)
-            {
-                return false;
-            }
+		public async Task<UserResponseDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+		{
+			var user = await _repository.GetByIdAsync(id, cancellationToken);
 
-            _mapper.Map(request, user);
+			return user is null
+				? null
+				: _mapper.Map<UserResponseDTO>(user);
+		}
 
-            _repository.Update(user);
+		public async Task<bool> UpdateAsync(int id, UpdateUserRequestDTO request, CancellationToken cancellationToken = default)
+		{
+			var user = await _repository.GetByIdAsync(id, cancellationToken);
 
-            await _repository.SaveChangesAsync(cancellationToken);
+			if (user is null)
+			{
+				return false;
+			}
 
-            return true;
-        }
+			_mapper.Map(request, user);
 
-        public async Task<UserResponseDTO?> AuthenticateAsync(LoginRequestDTO request, CancellationToken cancellationToken = default)
-        {
-            var user = await _repository.GetFirstAsync(x => x.Email == request.Email.Trim(), cancellationToken);
+			_repository.Update(user);
 
-            if (user == null)
-                return null;
+			await _repository.SaveChangesAsync(cancellationToken);
 
-            if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-                return null;
+			return true;
+		}
 
-            return _mapper.Map<UserResponseDTO>(user);
-        }
-    }
+		public async Task<UserResponseDTO?> AuthenticateAsync(LoginRequestDTO request, CancellationToken cancellationToken = default)
+		{
+			var user = await _repository.GetFirstAsync(x => x.Email == request.Email.Trim(), cancellationToken);
+
+			if (user == null)
+				return null;
+
+			if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+				return null;
+
+			return _mapper.Map<UserResponseDTO>(user);
+		}
+	}
 }
