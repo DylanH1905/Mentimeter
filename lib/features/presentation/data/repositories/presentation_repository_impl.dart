@@ -8,9 +8,10 @@ class PresentationRepositoryImpl implements PresentationRepository {
   final PresentationApi api;
 
   @override
-  Future<List<PresentationEntity>> getPresentations() => api.fetchPresentations();
+  Future<List<PresentationEntity>> getPresentations() async =>
+      (await api.fetchPresentations()).cast<PresentationEntity>();
 
   @override
   Future<PresentationEntity> createPresentation(String name, String description) =>
-      api.createPresentation(name, description);
+      api.create(name, description);
 }

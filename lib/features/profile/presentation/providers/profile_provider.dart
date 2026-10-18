@@ -29,7 +29,7 @@ class ProfileController extends _$ProfileController {
     try {
       final auth = ref.read(authControllerProvider).user;
       if (auth == null) throw StateError('No signed-in user.');
-      final updatedProfile = await ProfileApi().update(profile, auth.token);
+      final updatedProfile = await ProfileApi().update(profile);
 
       state = state.copyWith(
         profile: updatedProfile,

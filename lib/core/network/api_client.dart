@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../constants/api_constants.dart';
+import '../storage/token_storage.dart';
 import 'api_exception.dart';
 
 /// Thin wrapper around [http.Client] for talking to the backend API.
@@ -12,10 +13,12 @@ import 'api_exception.dart';
 class ApiClient {
   ApiClient({http.Client? client, String? baseUrl})
     : _client = client ?? http.Client(),
-      _baseUrl = baseUrl ?? apiBaseUrl;
+      _baseUrl = baseUrl ?? apiBaseUrl,
+      _tokenStorage = TokenStorage();
 
   final http.Client _client;
   final String _baseUrl;
+  final TokenStorage _tokenStorage;
   final Duration _timeout = const Duration(seconds: 15);
 
   String? _authToken;
@@ -58,8 +61,16 @@ class ApiClient {
     final request = http.Request(method, uri)
       ..headers.addAll({'Content-Type': 'application/json', ...?headers});
 
-    if (_authToken != null) {
-      request.headers['Authorization'] = 'Bearer $_authToken';
+    // Prefer a token explicitly set on this client, then fall back to the
+    // persisted session so callers do not need to add Authorization headers.
+    final hasAuthorizationHeader = request.headers.keys.any(
+      (key) => key.toLowerCase() == 'authorization',
+    );
+    if (!hasAuthorizationHeader) {
+      final token = _authToken ?? await _tokenStorage.getToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
     }
 
     if (body != null) {

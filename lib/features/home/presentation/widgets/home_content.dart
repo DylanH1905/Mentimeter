@@ -58,15 +58,7 @@ class HomeLoggedInContent extends StatelessWidget {
                 ? 'Administration features'
                 : 'Create and manage presentations',
             color: AppColors.coral,
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Trang quáº£n lÃ½ presentation chÆ°a Ä‘Æ°á»£c cáº¥u hÃ¬nh.',
-                  ),
-                ),
-              );
-            },
+            onTap: () => context.go('/presentations'),
           ),
           const SizedBox(height: 16),
         ],

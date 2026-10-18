@@ -10,6 +10,8 @@ import 'package:mentimeter/features/authentication/presentation/pages/reset_pass
 import 'package:mentimeter/features/home/presentation/pages/home_page.dart';
 import 'package:mentimeter/features/profile/presentation/pages/profile_page.dart';
 import 'package:mentimeter/features/participant/presentation/pages/join_session_page.dart';
+import 'package:mentimeter/features/presentation/presentation/pages/presentation_dashboard_page.dart';
+import 'package:mentimeter/features/presentation/presentation/pages/create_presentation_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authNotifier = ValueNotifier<bool>(
@@ -74,6 +76,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile',
         builder: (context, state) => const ProfilePage(),
+      ),
+      GoRoute(
+        path: '/presentations',
+        builder: (context, state) => const PresentationDashboardPage(),
+      ),
+      GoRoute(
+        path: '/presentations/new',
+        builder: (context, state) => const CreatePresentationPage(),
       ),
     ],
   );
