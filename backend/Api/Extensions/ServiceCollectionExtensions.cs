@@ -16,10 +16,12 @@ namespace API.Extensions
 
             services.AddScoped<IJWTService, JwtService>();
             services.AddScoped<IContextService, ContextService>();
-            services.AddScoped<IEmailService, EmailService>();
+
+            services.AddTransient<IEmailService, EmailService>();
 
             // Repositories
              services.AddScoped<IUserRepository, UserRepository>();
+			 services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 
             // Business services
              services.AddScoped<IUserService, UserService>();

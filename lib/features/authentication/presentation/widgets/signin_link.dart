@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
 
 class SignInLink extends StatelessWidget {
-  const SignInLink({super.key, required this.onPressed});
+  const SignInLink({super.key, required this.onPressed, this.message = "Already have an account?"});
 
   final VoidCallback onPressed;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -12,8 +13,8 @@ class SignInLink extends StatelessWidget {
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Text(
-          'Already have an account? ',
+        Text(
+          message ?? "Already have an account?",
           style: TextStyle(color: AppColors.muted, fontSize: 14),
         ),
         TextButton(

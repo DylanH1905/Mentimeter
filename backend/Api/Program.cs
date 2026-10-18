@@ -31,6 +31,12 @@ builder.Services.AddJwtAuthentication(builder.Configuration);
 // Swagger
 builder.Services.AddSwaggerConfiguration();
 
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
+
+builder.Services.AddSingleton(builder.Configuration
+        .GetSection("Smtp")
+        .Get<SmtpSettings>()!);
+
 builder.Services
     .AddOptions<SuperAdminSettings>()
     .Bind(builder.Configuration.GetSection(SuperAdminSettings.SectionName))

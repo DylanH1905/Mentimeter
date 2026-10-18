@@ -42,4 +42,25 @@ class AuthApi {
 
     return;
   }
+
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    ApiClient apiClient = ApiClient();
+
+    final response = await apiClient.post(
+      '/auth/reset-password',
+      body: {
+        'email': email,
+        'token': token,
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      }
+    );
+
+    return;
+  }
 }

@@ -1,4 +1,5 @@
 ﻿
+using API.Configurations;
 using API.Exceptions;
 using API.Repositories.Interfaces;
 using API.Services.Interfaces;
@@ -6,19 +7,31 @@ using AutoMapper;
 using BusinessObjects.Constants;
 using BusinessObjects.DTOs.Users;
 using BusinessObjects.Models;
+using Microsoft.AspNetCore.WebUtilities;
 using System.Linq.Expressions;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace API.Services.Implementations
 {
 	public class UserService : IUserService
 	{
 		private readonly IUserRepository _repository;
+		private readonly IPasswordResetRepository _passwordResetRepository;
 		private readonly IMapper _mapper;
+        private readonly IEmailService _emailService;
+        private readonly SmtpSettings _smtpSettings;
 
-		public UserService(IUserRepository repository, IMapper mapper)
+		private static readonly TimeSpan TokenLifetime =
+			TimeSpan.FromMinutes(15);
+
+		public UserService(IUserRepository repository, IPasswordResetRepository passwordResetRepository, IMapper mapper, SmtpSettings smtpSettings, IEmailService emailService)
 		{
 			_repository = repository;
+			_passwordResetRepository = passwordResetRepository;
 			_mapper = mapper;
+			_smtpSettings = smtpSettings;
+			_emailService = emailService;
 		}
 
 		public async Task<UserResponseDTO> CreateAsync(CreateUserRequestDTO request, CancellationToken cancellationToken = default)
@@ -114,6 +127,78 @@ namespace API.Services.Implementations
 				return null;
 
 			return _mapper.Map<UserResponseDTO>(user);
+		}
+
+		private static string GenerateToken()
+		{
+			return WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+		}
+
+		private static string HashToken(string token)
+		{
+			var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+
+			return Convert.ToHexString(bytes);
+		}
+
+		public async Task RequestPasswordResetAsync(
+			string email,
+			CancellationToken cancellationToken = default)
+		{
+			email = email.Trim();
+
+			var user = await _repository.GetFirstAsync(u => u.Email == email, cancellationToken);
+
+			if (user == null)
+				return;
+
+			var now = DateTime.UtcNow;
+			var rawToken = GenerateToken();
+
+			var resetToken = new PasswordResetToken
+			{
+				UserId = user.Id,
+				TokenHash = HashToken(rawToken),
+				CreatedAtUtc = now,
+				ExpiresAtUtc = now.Add(TokenLifetime),
+				UsedAtUtc = null
+			};
+
+			await _passwordResetRepository.CreateAsync(
+				resetToken,
+				cancellationToken);
+
+			var resetLink = QueryHelpers.AddQueryString(
+				$"{_smtpSettings.FrontendUrl.TrimEnd('/')}/#/reset-password",
+				new Dictionary<string, string?>
+				{
+					["email"] = user.Email,
+					["token"] = rawToken
+				});
+
+			await _emailService.SendPasswordResetEmailAsync(
+				user.Email,
+				resetLink,
+				cancellationToken);
+		}
+
+		public async Task<bool> ResetPasswordAsync(
+			ResetPasswordRequestDTO request,
+			CancellationToken cancellationToken = default)
+		{
+			var email = request.Email.Trim();
+
+			var tokenHash = HashToken(request.Token);
+
+			var newPasswordHash = BCrypt.Net.BCrypt.HashPassword(
+				request.NewPassword);
+
+			return await _passwordResetRepository.CompleteResetAsync(
+				email,
+				tokenHash,
+				newPasswordHash,
+				DateTime.UtcNow,
+				cancellationToken);
 		}
 	}
 }
