@@ -16,6 +16,8 @@ namespace API.Data
 
 		/// <summary>Host accounts.</summary>
 		public DbSet<User> Users => Set<User>();
+		/// <summary>Per-user account preferences.</summary>
+		public DbSet<UserSettings> UserSettings => Set<UserSettings>();
 		/// <summary>Saved presentations.</summary>
 		public DbSet<Presentation> Presentations => Set<Presentation>();
 		/// <summary>Presentation slides.</summary>
@@ -42,6 +44,16 @@ namespace API.Data
 			modelBuilder.Entity<User>()
 				.HasIndex(user => user.Email)
 				.IsUnique();
+
+			modelBuilder.Entity<UserSettings>()
+				.HasIndex(settings => settings.UserId)
+				.IsUnique();
+
+			modelBuilder.Entity<UserSettings>()
+				.HasOne(settings => settings.User)
+				.WithOne(user => user.Settings)
+				.HasForeignKey<UserSettings>(settings => settings.UserId)
+				.OnDelete(DeleteBehavior.Cascade);
 
 			modelBuilder.Entity<LiveSession>()
 				.HasIndex(session => session.Pin)

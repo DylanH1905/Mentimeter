@@ -357,6 +357,30 @@ namespace API.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("BusinessObjects.Models.UserSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ThemeMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserSettings");
+                });
+
             modelBuilder.Entity("BusinessObjects.Models.Answer", b =>
                 {
                     b.HasOne("BusinessObjects.Models.Participant", "Participant")
@@ -484,6 +508,17 @@ namespace API.Migrations
                     b.Navigation("Presentation");
                 });
 
+            modelBuilder.Entity("BusinessObjects.Models.UserSettings", b =>
+                {
+                    b.HasOne("BusinessObjects.Models.User", "User")
+                        .WithOne("Settings")
+                        .HasForeignKey("BusinessObjects.Models.UserSettings", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BusinessObjects.Models.LiveSession", b =>
                 {
                     b.Navigation("Answers");
@@ -522,6 +557,8 @@ namespace API.Migrations
             modelBuilder.Entity("BusinessObjects.Models.User", b =>
                 {
                     b.Navigation("Presentations");
+
+                    b.Navigation("Settings");
                 });
 #pragma warning restore 612, 618
         }

@@ -3,6 +3,7 @@ import 'package:mentimeter/core/themes/app_colors.dart';
 
 class HomeCta extends StatelessWidget {
   const HomeCta({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -18,8 +19,9 @@ class HomeCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: AppColors.surface,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -28,10 +30,12 @@ class HomeCta extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
-            boxShadow: const [
+            border: Border.all(color: colors.outlineVariant),
+            boxShadow: [
               BoxShadow(
-                color: AppColors.shadow,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.transparent
+                    : AppColors.shadow,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -55,8 +59,8 @@ class HomeCta extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.ink,
+                      style: TextStyle(
+                        color: colors.onSurface,
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
@@ -64,15 +68,15 @@ class HomeCta extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
                         fontSize: 13,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
             ],
           ),
         ),

@@ -26,5 +26,7 @@ namespace BusinessObjects.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public ICollection<Presentation> Presentations { get; set; } = new List<Presentation>();
+
+        public UserSettings? Settings { get; set; }
     }
 }

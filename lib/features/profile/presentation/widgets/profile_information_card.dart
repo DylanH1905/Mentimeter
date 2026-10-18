@@ -18,16 +18,17 @@ class ProfileInformationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Personal information',
             style: TextStyle(
-              color: AppColors.ink,
+              color: colors.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -44,15 +45,15 @@ class ProfileInformationCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          _infoRow(Icons.alternate_email_rounded, 'Email', email),
+          _infoRow(context, Icons.alternate_email_rounded, 'Email', email),
           // _infoRow(Icons.badge_outlined, 'Account ID', accountId),
-          _infoRow(Icons.workspace_premium_outlined, 'Role', role),
+          _infoRow(context, Icons.workspace_premium_outlined, 'Role', role),
         ],
       ),
     );
   }
 
-  Widget _infoRow(IconData icon, String label, String value) => Padding(
+  Widget _infoRow(BuildContext context, IconData icon, String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: [
@@ -65,8 +66,8 @@ class ProfileInformationCard extends StatelessWidget {
             Expanded(
               child: Text(
                 value,
-                style: const TextStyle(
-                  color: AppColors.ink,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -76,10 +77,10 @@ class ProfileInformationCard extends StatelessWidget {
       );
 }
 
-BoxDecoration _cardDecoration() => BoxDecoration(
-      color: AppColors.surface,
+BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       boxShadow: const [
         BoxShadow(
           color: AppColors.shadow,

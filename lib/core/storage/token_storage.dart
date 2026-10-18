@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class TokenStorage {
   static const _tokenKey = 'access_token';
   static const _expiresAtKey = 'access_token_expires_at';
+  static const _themeModeKey = 'theme_mode';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -34,4 +35,9 @@ class TokenStorage {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _expiresAtKey);
   }
+
+  Future<String?> getThemeMode() => _storage.read(key: _themeModeKey);
+
+  Future<void> saveThemeMode(String mode) =>
+      _storage.write(key: _themeModeKey, value: mode);
 }

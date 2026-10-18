@@ -16,17 +16,18 @@ class ProfileAvatarPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Column(
         children: [
           Text(selectedAvatar, style: const TextStyle(fontSize: 64)),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Choose an avatar',
             style: TextStyle(
-              color: AppColors.ink,
+              color: colors.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -42,12 +43,12 @@ class ProfileAvatarPicker extends StatelessWidget {
                     label: Text(avatar, style: const TextStyle(fontSize: 24)),
                     selected: selectedAvatar == avatar,
                     onSelected: (_) => onChanged(avatar),
-                    selectedColor: AppColors.lime,
-                    backgroundColor: AppColors.field,
+                    selectedColor: colors.primaryContainer,
+                    backgroundColor: colors.surfaceContainerHighest,
                     side: BorderSide(
                       color: selectedAvatar == avatar
-                          ? AppColors.green
-                          : AppColors.border,
+                          ? colors.primary
+                          : colors.outlineVariant,
                     ),
                   ),
                 )
@@ -59,13 +60,15 @@ class ProfileAvatarPicker extends StatelessWidget {
   }
 }
 
-BoxDecoration _cardDecoration() => BoxDecoration(
-      color: AppColors.surface,
+BoxDecoration _cardDecoration(BuildContext context) => BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.border),
-      boxShadow: const [
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      boxShadow: [
         BoxShadow(
-          color: AppColors.shadow,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.transparent
+              : AppColors.shadow,
           blurRadius: 20,
           offset: Offset(0, 8),
         ),

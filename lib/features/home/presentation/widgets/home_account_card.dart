@@ -21,12 +21,13 @@ class HomeAccountCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.green.withValues(alpha: 0.15)),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Row(
         children: [
@@ -51,8 +52,8 @@ class HomeAccountCard extends ConsumerWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.ink,
+                  style: TextStyle(
+                    color: colors.onSurface,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
@@ -62,7 +63,7 @@ class HomeAccountCard extends ConsumerWidget {
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
                 ),
                 const SizedBox(height: 8),
                 Container(
@@ -117,9 +118,9 @@ class HomeAccountCard extends ConsumerWidget {
                 ),
               ),
             ],
-            child: const Padding(
-              padding: EdgeInsets.all(8),
-              child: Icon(Icons.more_vert_rounded, color: AppColors.ink),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(Icons.more_vert_rounded, color: colors.onSurface),
             ),
           ),
         ],
@@ -134,14 +135,15 @@ class HomeSignOutButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
     return OutlinedButton.icon(
       onPressed: () => _signOut(context, ref),
       icon: const Icon(Icons.logout_rounded),
       label: const Text('Sign out'),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.ink,
+        foregroundColor: colors.onSurface,
         minimumSize: const Size(double.infinity, 48),
-        side: const BorderSide(color: AppColors.muted),
+        side: BorderSide(color: colors.outline),
       ),
     );
   }

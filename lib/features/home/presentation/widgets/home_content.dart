@@ -13,6 +13,7 @@ class HomeLoggedInContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final role = user?.role.trim().toLowerCase() ?? '';
     final isAdmin = role == 'admin';
     final isHost = role == 'host' || isAdmin;
@@ -33,8 +34,8 @@ class HomeLoggedInContent extends StatelessWidget {
               : isHost
               ? 'Ready to host?'
               : 'Welcome to Mentimeter',
-          style: const TextStyle(
-            color: AppColors.ink,
+          style: TextStyle(
+            color: colors.onSurface,
             fontSize: 28,
             fontWeight: FontWeight.w800,
           ),
@@ -46,7 +47,7 @@ class HomeLoggedInContent extends StatelessWidget {
               : isHost
               ? 'Start hosting your next presentation.'
               : 'Join a live session or explore Mentimeter.',
-          style: const TextStyle(color: AppColors.muted, fontSize: 15),
+          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 15),
         ),
         const SizedBox(height: 28),
         if (isHost) ...[

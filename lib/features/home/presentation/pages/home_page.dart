@@ -21,7 +21,9 @@ class HomePage extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: auth.isAuthenticated
+          ? Theme.of(context).scaffoldBackgroundColor
+          : AppColors.paper,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
