@@ -1,7 +1,7 @@
 import 'package:mentimeter/core/storage/token_storage_provider.dart';
-import 'package:mentimeter/features/authentication/data/api/auth_api.dart';
 import 'package:mentimeter/features/authentication/data/models/auth_model.dart';
 import 'package:mentimeter/features/authentication/domain/entities/auth_state.dart';
+import 'package:mentimeter/features/profile/data/api/profile_api.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth_provider.g.dart';
@@ -26,29 +26,32 @@ class AuthController extends _$AuthController {
         return;
       }
 
-      try {
-        final userJson = await AuthApi().getCurrentUser(token);
+      final profile = await ProfileApi().get(token);
 
         // Kiểm tra token vẫn còn hạn sau khi gọi API.
-        if (!expiresAt.isAfter(DateTime.now().toUtc())) {
-          await storage.clearSession();
-          state = const AuthState(isAuthenticated: false, isLoading: false);
-          return;
-        }
-
-        final auth = AuthModel.fromJson({
-          'token': token,
-          'expiresAt': expiresAt.toUtc().toIso8601String(),
-          'user': userJson,
-        });
-
-        state = AuthState(user: auth, isAuthenticated: true, isLoading: false);
-      } catch (_) {
+      if (!expiresAt.isAfter(DateTime.now().toUtc())) {
         await storage.clearSession();
-
         state = const AuthState(isAuthenticated: false, isLoading: false);
+        return;
       }
+
+      final auth = AuthModel(
+        id: profile.id,
+        email: profile.email,
+        displayName: profile.displayName,
+        role: profile.role,
+        avatar: profile.avatar,
+        token: token,
+        tokenExpiration: expiresAt,
+      );
+
+      state = AuthState(user: auth, isAuthenticated: true, isLoading: false);
     } catch (_) {
+      try {
+        await ref.read(tokenStorageProvider).clearSession();
+      } catch (_) {
+      }
+
       state = const AuthState(isAuthenticated: false, isLoading: false);
     }
   }
@@ -70,5 +73,11 @@ class AuthController extends _$AuthController {
     await ref.read(tokenStorageProvider).clearSession();
 
     state = const AuthState(isAuthenticated: false, isLoading: false);
+  }
+
+  void updateProfile({required String displayName, required String avatar}) {
+    final current = state.user;
+    if (current == null) return;
+    state = state.copyWith(user: current.copyWithProfile(displayName: displayName, avatar: avatar));
   }
 }

@@ -12,6 +12,7 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
+    
     if (auth.isLoading) {
       return const Scaffold(
         backgroundColor: AppColors.paper,

@@ -13,6 +13,9 @@ namespace BusinessObjects.Models
         [Required, EmailAddress, MaxLength(256)]
         public string Email { get; set; } = string.Empty;
 
+        [MaxLength(32)]
+        public string Avatar { get; set; } = "🙂";
+
         [Required, MaxLength(500)]
         public string PasswordHash { get; set; } = string.Empty;
 

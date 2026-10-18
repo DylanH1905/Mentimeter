@@ -36,6 +36,7 @@ namespace API.Controllers
 					Id = account.Id,
 					Name = account.Name,
 					Email = account.Email,
+					Avatar = account.Avatar,
 					Role = account.Role,
 				}
 			});
@@ -72,6 +73,7 @@ namespace API.Controllers
 					Id = user.Id,
 					Name = user.Name,
 					Email = user.Email,
+					Avatar = user.Avatar,
 					Role = user.Role,
 				}
 			});
@@ -110,22 +112,6 @@ namespace API.Controllers
 			{
 				Message = "Your password has been reset successfully."
 			});
-		}
-
-		[Authorize]
-		[HttpGet("me")]
-		public async Task<IActionResult> GetCurrentUser()
-		{
-			var userId = User.FindFirst(
-				System.Security.Claims.ClaimTypes.NameIdentifier
-			)?.Value;
-
-			if (string.IsNullOrEmpty(userId))
-				return Unauthorized();
-
-			var user = await _userService.GetByIdAsync(int.Parse(userId));
-
-			return Ok(user);
 		}
 	}
 }

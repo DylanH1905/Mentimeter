@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mentimeter/core/themes/app_colors.dart';
-import 'package:mentimeter/features/authentication/domain/entities/auth_entity.dart';
+import 'package:mentimeter/features/authentication/data/models/auth_model.dart';
 import 'package:mentimeter/features/home/presentation/widgets/home_account_card.dart';
 import 'package:mentimeter/features/home/presentation/widgets/hone_cta.dart';
 
 class HomeLoggedInContent extends StatelessWidget {
   const HomeLoggedInContent({super.key, required this.user});
 
-  final AuthEntity? user;
+  final AuthModel? user;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +24,7 @@ class HomeLoggedInContent extends StatelessWidget {
           name: user?.displayName ?? 'User',
           email: user?.email ?? '',
           role: user?.role ?? 'User',
+          avatar: user?.avatar ?? '',
         ),
         const SizedBox(height: 32),
         Text(

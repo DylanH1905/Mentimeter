@@ -14,6 +14,7 @@ namespace API.Services.Interfaces
 		Task<UserResponseDTO> CreateAsync(CreateUserRequestDTO request, CancellationToken cancellationToken = default);
 
 		Task<bool> UpdateAsync(int id, UpdateUserRequestDTO request, CancellationToken cancellationToken = default);
+		Task<UserResponseDTO?> UpdateProfileAsync(int id, UpdateProfileRequestDTO request, CancellationToken cancellationToken = default);
 
 		Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 

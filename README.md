@@ -30,7 +30,7 @@ Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3
 - [X] `LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
 - [X] `RegisterPage`: Đăng ký tài khoản mới và xác thực thông tin.
 - [X] `ForgotPasswordPage`: Gửi mã OTP / link khôi phục mật khẩu.
-- [ ] `ProfilePage`: Xem và chỉnh sửa thông tin cá nhân, cập nhật avatar.
+- [X] `ProfilePage`: Xem và chỉnh sửa thông tin cá nhân, cập nhật avatar.
 - [ ] `AccountSettingsPage`: Cài đặt giao diện (Light/Dark mode), ngôn ngữ, thông báo.
 
 ### 📂 Module 2: Project & Presentation Management (5 màn hình)

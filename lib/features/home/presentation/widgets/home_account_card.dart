@@ -11,11 +11,13 @@ class HomeAccountCard extends ConsumerWidget {
     required this.name,
     required this.email,
     required this.role,
+    this.avatar = '',
   });
 
   final String name;
   final String email;
   final String role;
+  final String avatar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,7 +34,7 @@ class HomeAccountCard extends ConsumerWidget {
             radius: 26,
             backgroundColor: AppColors.green,
             child: Text(
-              name.isNotEmpty ? name[0].toUpperCase() : 'U',
+              avatar.isNotEmpty ? avatar : (name.isNotEmpty ? name[0].toUpperCase() : 'U'),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
@@ -87,6 +89,7 @@ class HomeAccountCard extends ConsumerWidget {
           PopupMenuButton<String>(
             tooltip: 'Account menu',
             onSelected: (value) {
+              if (value == 'profile') context.go('/profile');
               if (value == 'logout') {
                 ref.read(authControllerProvider.notifier).logout();
                 if (context.mounted) context.go('/');

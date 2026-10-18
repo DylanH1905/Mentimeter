@@ -118,6 +118,17 @@ namespace API.Services.Implementations
 			return true;
 		}
 
+		public async Task<UserResponseDTO?> UpdateProfileAsync(int id, UpdateProfileRequestDTO request, CancellationToken cancellationToken = default)
+		{
+			var user = await _repository.GetByIdAsync(id, cancellationToken);
+			if (user is null) return null;
+			user.Name = request.Name.Trim();
+			user.Avatar = request.Avatar;
+			_repository.Update(user);
+			await _repository.SaveChangesAsync(cancellationToken);
+			return _mapper.Map<UserResponseDTO>(user);
+		}
+
 		public async Task<UserResponseDTO?> AuthenticateAsync(LoginRequestDTO request, CancellationToken cancellationToken = default)
 		{
 			var user = await _repository.GetFirstAsync(x => x.Email == request.Email.Trim(), cancellationToken);

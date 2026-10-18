@@ -8,6 +8,7 @@ import 'package:mentimeter/features/authentication/presentation/pages/login_page
 import 'package:mentimeter/features/authentication/presentation/pages/register_page.dart';
 import 'package:mentimeter/features/authentication/presentation/pages/reset_password_page.dart';
 import 'package:mentimeter/features/home/presentation/pages/home_page.dart';
+import 'package:mentimeter/features/profile/presentation/pages/profile_page.dart';
 import 'package:mentimeter/features/participant/presentation/pages/join_session_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -34,6 +35,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       };
 
       if (isLoggedIn && guestOnlyRoutes.contains(location)) {
+        return '/';
+      }
+      if (!isLoggedIn && location == '/profile') {
         return '/';
       }
 
@@ -66,6 +70,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/join',
         builder: (context, state) => const JoinSessionPage(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfilePage(),
       ),
     ],
   );

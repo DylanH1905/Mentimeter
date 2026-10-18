@@ -66,13 +66,4 @@ class AuthApi {
 
     return;
   }
-
-  Future<Map<String, dynamic>> getCurrentUser(String token) async {
-    final response = await ApiClient().get(
-      '/auth/me',
-      headers: {'Authorization': 'Bearer $token'},
-    );
-
-    return Map<String, dynamic>.from(response);
-  }
 }

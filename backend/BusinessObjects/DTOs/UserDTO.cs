@@ -12,6 +12,7 @@ namespace BusinessObjects.DTOs.Users
 	{
 		public int Id { get; set; }
 		public string Name { get; set; } = string.Empty;
+		public string Avatar { get; set; } = "🙂";
 		public string Email { get; set; } = string.Empty;
 
 		public UserRole Role { get; set; }
@@ -33,10 +34,20 @@ namespace BusinessObjects.DTOs.Users
 		public string Email { get; set; } = string.Empty;
 
 		public string Name { get; set; } = string.Empty;
+		public string Avatar { get; set; } = "🙂";
 
 		public string Role { get; set; } = string.Empty;
 
 		public bool Status { get; set; }
+
+		public DateTime CreatedAt { get; set; }
+	}
+	public class UpdateProfileRequestDTO
+	{
+		[Required, StringLength(100, MinimumLength = 2)]
+		public string Name { get; set; } = string.Empty;
+		[Required, StringLength(32)]
+		public string Avatar { get; set; } = "🙂";
 	}
 	public class CreateUserRequestDTO
 	{
