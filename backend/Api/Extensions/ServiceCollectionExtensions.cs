@@ -22,9 +22,11 @@ namespace API.Extensions
             // Repositories
              services.AddScoped<IUserRepository, UserRepository>();
 			 services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
+			 services.AddScoped<IPresentationRepository, PresentationRepository>();
 
             // Business services
              services.AddScoped<IUserService, UserService>();
+             services.AddScoped<IPresentationService, PresentationService>();
 
             return services;
         }

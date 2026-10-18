@@ -6,3 +6,4 @@ export 'presentation_dashboard_heading.dart';
 export 'presentation_dashboard_item.dart';
 export 'presentation_dashboard_sidebar.dart';
 export 'presentation_dashboard_top_bar.dart';
+export 'quick_create_presentation_dialog.dart';

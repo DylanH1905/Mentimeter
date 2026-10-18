@@ -1,4 +1,5 @@
 using AutoMapper;
+using BusinessObjects.DTOs.Presentations;
 using BusinessObjects.DTOs.Users;
 using BusinessObjects.Models;
 using System;
@@ -7,19 +8,32 @@ using System.Linq;
 
 namespace API.Mapping
 {
-    public class MappingProfile : Profile
-    {
-        public MappingProfile()
-        {
-            UserMappings();
-        }
+	public class MappingProfile : Profile
+	{
+		public MappingProfile()
+		{
+			UserMappings();
+			PresentationMappings();
+		}
 
-        private void UserMappings()
-        {
-            CreateMap<User, UserResponseDTO>()
+		private void UserMappings()
+		{
+			CreateMap<User, UserResponseDTO>()
 				.ForMember(dest => dest.Role, opt => opt.MapFrom(src => src.Role.ToString()));
-            CreateMap<CreateUserRequestDTO, User>().ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
-            CreateMap<UpdateUserRequestDTO, User>().ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
-        }
-    }
+			CreateMap<CreateUserRequestDTO, User>().ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
+			CreateMap<UpdateUserRequestDTO, User>().ForMember(dest => dest.PasswordHash, opt => opt.Ignore());
+		}
+
+		private void PresentationMappings()
+		{
+			CreateMap<Presentation, PresentationResponseDTO>()
+				.ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Title))
+				.ForMember(dest => dest.OwnerId, opt => opt.MapFrom(src => src.OwnerId))
+				.ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner == null ? string.Empty : src.Owner.Name));
+			CreateMap<CreatePresentationRequestDTO, Presentation>()
+				.ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Name));
+			CreateMap<UpdatePresentationRequestDTO, Presentation>()
+				.ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Name));
+		}
+	}
 }

@@ -13,5 +13,5 @@ class PresentationRepositoryImpl implements PresentationRepository {
 
   @override
   Future<PresentationEntity> createPresentation(String name, String description) =>
-      api.create(name, description);
+      api.createPresentation(name, description);
 }

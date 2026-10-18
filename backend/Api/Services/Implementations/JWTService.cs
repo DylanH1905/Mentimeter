@@ -31,6 +31,7 @@ namespace API.Services.Implementations
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email.ToString()),
+                new Claim(ClaimTypes.Role, user.Role),
             };
 
             var expiresAt = DateTime.UtcNow.AddMinutes(

@@ -34,7 +34,7 @@ Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3
 - [X] `AccountSettingsPage`: Cài đặt giao diện (Light/Dark mode), ngôn ngữ, thông báo.
 
 ### 📂 Module 2: Project & Presentation Management (5 màn hình)
-- [ ] `PresentationDashboardPage`: Danh sách bài thuyết trình, tìm kiếm, lọc theo tag/thư mục.
+- [X] `PresentationDashboardPage`: Danh sách bài thuyết trình, tìm kiếm, lọc theo tag/thư mục.
 - [ ] `CreatePresentationPage`: Tạo mới bài thuyết trình, chọn template dựng sẵn.
 - [ ] `SlideBuilderPage`: Soạn nội dung slide tương tác (Multiple Choice, Word Cloud, Rating/Scale, Open-ended).
 - [ ] `QuestionSettingsPage`: Cấu hình câu hỏi (thời gian giới hạn, điểm số, ẩn/hiện đáp án).

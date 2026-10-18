@@ -1,0 +1,24 @@
+﻿using BusinessObjects.DTOs.Presentations;
+using BusinessObjects.DTOs.Users;
+using BusinessObjects.Models;
+using System.Linq.Expressions;
+
+namespace API.Services.Interfaces
+{
+	public interface IPresentationService
+	{
+		Task<List<PresentationResponseDTO>> GetAllAsync(CancellationToken cancellationToken = default);
+
+		Task<List<PresentationResponseDTO>> SearchAsync(Expression<Func<Presentation, bool>> predicate, CancellationToken cancellationToken = default);
+
+		Task<PresentationResponseDTO> GetFirstAsync(Expression<Func<Presentation, bool>> predicate, CancellationToken cancellationToken = default);
+
+		Task<PresentationResponseDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+		Task<PresentationResponseDTO> CreateAsync(CreatePresentationRequestDTO request, int ownerId, CancellationToken cancellationToken = default);
+
+		Task<bool> UpdateAsync(int id, UpdatePresentationRequestDTO request, CancellationToken cancellationToken = default);
+
+		Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+	}
+}

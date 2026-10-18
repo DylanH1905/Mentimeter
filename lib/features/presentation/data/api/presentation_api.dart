@@ -5,17 +5,29 @@ import '../models/presentation_model.dart';
 class PresentationApi {
   Future<List<PresentationModel>> fetchPresentations() async {
     final response = await ApiClient().get('/presentations');
-    return (response.data as List)
-        .map((e) => PresentationModel.fromJson(e))
+    final payload = response is Map<String, dynamic>
+        ? response['data'] ?? response['presentations']
+        : response;
+    if (payload is! List) {
+      throw const FormatException('Unexpected presentations response.');
+    }
+    return payload
+        .whereType<Map<String, dynamic>>()
+        .map(PresentationModel.fromJson)
         .toList();
   }
 
-  Future<PresentationModel> create(String name, String description) async {
+  Future<PresentationModel> createPresentation(
+    String name,
+    String description,
+  ) async {
     final response = await ApiClient().post(
       '/presentations',
       body: {'name': name, 'description': description},
     );
-
-    return PresentationModel.fromJson(response.data);
+    if (response is! Map<String, dynamic>) {
+      throw const FormatException('Unexpected created presentation response.');
+    }
+    return PresentationModel.fromJson(response);
   }
 }

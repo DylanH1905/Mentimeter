@@ -1,103 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../domain/entities/presentation_entity.dart';
+import '../providers/presentation_list_provider.dart';
 import 'presentation_dashboard_filters.dart';
 import 'presentation_dashboard_grid.dart';
 import 'presentation_dashboard_heading.dart';
 import 'presentation_dashboard_item.dart';
 import 'presentation_dashboard_sidebar.dart';
 import 'presentation_dashboard_top_bar.dart';
+import 'quick_create_presentation_dialog.dart';
 
-class PresentationDashboardContent extends StatefulWidget {
+class PresentationDashboardContent extends ConsumerStatefulWidget {
   const PresentationDashboardContent({super.key});
 
   @override
-  State<PresentationDashboardContent> createState() =>
+  ConsumerState<PresentationDashboardContent> createState() =>
       _PresentationDashboardContentState();
 }
 
 class _PresentationDashboardContentState
-    extends State<PresentationDashboardContent> {
+    extends ConsumerState<PresentationDashboardContent> {
   final _searchController = TextEditingController();
   String _selectedFolder = 'All presentations';
   String? _selectedTag;
 
-  static const _presentations = [
-    PresentationDashboardItem(
-      title: 'Customer research — Q3',
-      description: 'A quick pulse check on our latest product direction.',
-      folder: 'Research',
-      category: 'Product',
-      tags: ['Research', 'Product'],
-      edited: 'Edited 2 hours ago',
-      icon: Icons.insights_rounded,
-      tint: Color(0xFFE5F0D9),
-    ),
-    PresentationDashboardItem(
-      title: 'Weekly team sync',
-      description: 'Updates, wins, and what we are focusing on next.',
-      folder: 'Team',
-      category: 'Team',
-      tags: ['Team', 'Weekly'],
-      edited: 'Edited yesterday',
-      icon: Icons.groups_rounded,
-      tint: Color(0xFFFFE8D9),
-    ),
-    PresentationDashboardItem(
-      title: 'Brand workshop',
-      description: 'A collaborative session to define how we show up.',
-      folder: 'Workshops',
-      category: 'Marketing',
-      tags: ['Workshop', 'Brand'],
-      edited: 'Edited Oct 16',
-      icon: Icons.palette_outlined,
-      tint: Color(0xFFE8E4F7),
-    ),
-    PresentationDashboardItem(
-      title: 'New hire onboarding',
-      description: 'Help new teammates get to know our tools and culture.',
-      folder: 'Team',
-      category: 'People',
-      tags: ['Onboarding', 'Team'],
-      edited: 'Edited Oct 12',
-      icon: Icons.waving_hand_rounded,
-      tint: Color(0xFFFFF0C9),
-    ),
-    PresentationDashboardItem(
-      title: 'Product launch retro',
-      description: 'Reflecting on the launch and capturing lessons learned.',
-      folder: 'Research',
-      category: 'Product',
-      tags: ['Product', 'Retro'],
-      edited: 'Edited Oct 9',
-      icon: Icons.rocket_launch_rounded,
-      tint: Color(0xFFDDF0EF),
-    ),
-  ];
+  static const _folders = ['All presentations'];
 
-  static const _folders = [
-    'All presentations',
-    'Team',
-    'Research',
-    'Workshops',
-  ];
-  static const _tags = ['Product', 'Team', 'Research', 'Workshop', 'Marketing'];
-
-  List<PresentationDashboardItem> get _filtered {
-    final query = _searchController.text.trim().toLowerCase();
-    return _presentations.where((item) {
-      final matchesQuery =
-          query.isEmpty ||
-          item.title.toLowerCase().contains(query) ||
-          item.description.toLowerCase().contains(query) ||
-          item.tags.any((tag) => tag.toLowerCase().contains(query));
-      final matchesFolder =
-          _selectedFolder == 'All presentations' ||
-          item.folder == _selectedFolder;
-      final matchesTag =
-          _selectedTag == null || item.tags.contains(_selectedTag);
-      return matchesQuery && matchesFolder && matchesTag;
-    }).toList();
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(presentationListControllerProvider.notifier).load(),
+    );
   }
 
   @override
@@ -108,12 +44,16 @@ class _PresentationDashboardContentState
 
   @override
   Widget build(BuildContext context) {
+    final listState = ref.watch(presentationListControllerProvider);
+    final presentations = _toDashboardItems(listState.presentations);
+    final filteredPresentations = _filterPresentations(presentations);
     final compact = MediaQuery.sizeOf(context).width < 600;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: compact
           ? FloatingActionButton.extended(
-              onPressed: () => context.go('/presentations/new'),
+              onPressed: _showQuickCreate,
               icon: const Icon(Icons.add_rounded),
               label: const Text('New presentation'),
               tooltip: 'Create new presentation',
@@ -140,7 +80,7 @@ class _PresentationDashboardContentState
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (wide) _folderSidebar(),
+                          if (wide) _folderSidebar(presentations),
                           Expanded(
                             child: SingleChildScrollView(
                               padding: EdgeInsets.fromLTRB(
@@ -154,14 +94,13 @@ class _PresentationDashboardContentState
                                 children: [
                                   PresentationDashboardHeading(
                                     compact: compact,
-                                    onCreate: () =>
-                                        context.go('/presentations/new'),
+                                    onCreate: _showQuickCreate,
                                   ),
                                   const SizedBox(height: 28),
                                   PresentationDashboardFilters(
                                     searchController: _searchController,
                                     folders: _folders,
-                                    tags: _tags,
+                                    tags: const [],
                                     selectedFolder: _selectedFolder,
                                     selectedTag: _selectedTag,
                                     compact: compact,
@@ -176,18 +115,33 @@ class _PresentationDashboardContentState
                                     onSort: () => _showNotReady('Sorting'),
                                   ),
                                   const SizedBox(height: 24),
-                                  PresentationDashboardGrid(
-                                    items: _filtered,
-                                    columns: wide
-                                        ? 3
-                                        : constraints.maxWidth >= 600
-                                        ? 2
-                                        : 1,
-                                    onOpen: (_) =>
-                                        _showNotReady('Opening presentations'),
-                                    onActions: (_) =>
-                                        _showNotReady('Presentation actions'),
-                                  ),
+                                  if (listState.isLoading &&
+                                      presentations.isEmpty)
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 72,
+                                      ),
+                                      child: Center(
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    )
+                                  else if (listState.error != null &&
+                                      presentations.isEmpty)
+                                    _loadError(listState.error!)
+                                  else
+                                    PresentationDashboardGrid(
+                                      items: filteredPresentations,
+                                      columns: wide
+                                          ? 3
+                                          : constraints.maxWidth >= 600
+                                          ? 2
+                                          : 1,
+                                      onOpen: (_) => _showNotReady(
+                                        'Opening presentations',
+                                      ),
+                                      onActions: (_) =>
+                                          _showNotReady('Presentation actions'),
+                                    ),
                                 ],
                               ),
                             ),
@@ -205,16 +159,131 @@ class _PresentationDashboardContentState
     );
   }
 
-  Widget _folderSidebar() => PresentationDashboardSidebar(
-    folders: _folders,
-    tags: _tags,
-    presentations: _presentations,
-    selectedFolder: _selectedFolder,
-    selectedTag: _selectedTag,
-    onFolderSelected: (folder) => setState(() => _selectedFolder = folder),
-    onTagSelected: (tag) => setState(() => _selectedTag = tag),
-    onCreateFolder: () => _showNotReady('Folder creation'),
+  List<PresentationDashboardItem> _toDashboardItems(
+    List<PresentationEntity> presentations,
+  ) {
+    const tints = [
+      Color(0xFFE5F0D9),
+      Color(0xFFFFE8D9),
+      Color(0xFFE8E4F7),
+      Color(0xFFFFF0C9),
+      Color(0xFFDDF0EF),
+    ];
+    const icons = [
+      Icons.slideshow_rounded,
+      Icons.co_present_rounded,
+      Icons.present_to_all_rounded,
+      Icons.auto_awesome_motion_rounded,
+      Icons.dashboard_customize_rounded,
+    ];
+
+    return [
+      for (var index = 0; index < presentations.length; index++)
+        PresentationDashboardItem(
+          title: presentations[index].name,
+          description: presentations[index].description,
+          folder: 'All presentations',
+          category: 'Presentation',
+          tags: const [],
+          edited: _editedLabel(presentations[index]),
+          icon: icons[index % icons.length],
+          tint: tints[index % tints.length],
+        ),
+    ];
+  }
+
+  String _editedLabel(PresentationEntity presentation) {
+    final date = presentation.updatedAt ?? presentation.createdAt;
+    if (date == null) return 'Recently created';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return 'Updated ${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
+  List<PresentationDashboardItem> _filterPresentations(
+    List<PresentationDashboardItem> presentations,
+  ) {
+    final query = _searchController.text.trim().toLowerCase();
+    return presentations.where((item) {
+      final matchesQuery =
+          query.isEmpty ||
+          item.title.toLowerCase().contains(query) ||
+          item.description.toLowerCase().contains(query);
+      final matchesFolder =
+          _selectedFolder == 'All presentations' ||
+          item.folder == _selectedFolder;
+      final matchesTag =
+          _selectedTag == null || item.tags.contains(_selectedTag);
+      return matchesQuery && matchesFolder && matchesTag;
+    }).toList();
+  }
+
+  Widget _folderSidebar(List<PresentationDashboardItem> presentations) =>
+      PresentationDashboardSidebar(
+        folders: _folders,
+        tags: const [],
+        presentations: presentations,
+        selectedFolder: _selectedFolder,
+        selectedTag: _selectedTag,
+        onFolderSelected: (folder) => setState(() => _selectedFolder = folder),
+        onTagSelected: (tag) => setState(() => _selectedTag = tag),
+        onCreateFolder: () => _showNotReady('Folder creation'),
+      );
+
+  Widget _loadError(String error) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Column(
+      children: [
+        const Icon(Icons.cloud_off_rounded, size: 32),
+        const SizedBox(height: 10),
+        const Text('Could not load presentations.'),
+        const SizedBox(height: 6),
+        Text(
+          error,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: () =>
+              ref.read(presentationListControllerProvider.notifier).load(),
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Try again'),
+        ),
+      ],
+    ),
   );
+
+  Future<void> _showQuickCreate() async {
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (_) => const QuickCreatePresentationDialog(),
+    );
+    if (created == true && mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Presentation created.')));
+    }
+  }
 
   void _showNotReady(String feature) => ScaffoldMessenger.of(
     context,
