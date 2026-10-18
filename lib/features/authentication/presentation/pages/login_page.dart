@@ -1,23 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
+import 'package:mentimeter/features/authentication/presentation/providers/login_provider.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/login/index.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/brand.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/signup_link.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/audience_art_work.dart';
 
-class LoginPage extends StatefulWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(
+      loginControllerProvider.select((state) => state.errorMessage),
+      (previous, next) {
+        if (next == null || next.isEmpty || next == previous) {
+          return;
+        }
+
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(next),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: Colors.red.shade700,
+            ),
+          );
+      },
+    );
+
     return Scaffold(
       backgroundColor: AppColors.paper,
       body: SafeArea(

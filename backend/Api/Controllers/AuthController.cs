@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using API.Services.Interfaces;
 using BusinessObjects.DTOs.Users;
+using API.Exceptions;
+using BusinessObjects.Constants;
 
 namespace API.Controllers
 {
@@ -44,10 +46,18 @@ namespace API.Controllers
             var user = await _userService.AuthenticateAsync(request);
 
             if (user == null)
-                return Unauthorized("Invalid username or password");
+                throw new AppException(
+					ResponseCodes.INVALID_CREDENTIALS,
+					StatusCodes.Status404NotFound,
+					ResponseMessages.INVALID_CREDENTIALS
+				);
 
             if (!user.Status)
-                return Unauthorized("Your account has been locked!");
+                throw new AppException(
+					ResponseCodes.ACCOUNT_LOCKED,
+					StatusCodes.Status405MethodNotAllowed,
+					ResponseMessages.ACCOUNT_LOCKED
+				);
 
             var jwt = _jwtService.GenerateToken(user);
 

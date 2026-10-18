@@ -8,7 +8,7 @@ class LoginState {
     this.email = '',
     this.password = '',
     this.isSubmitting = false,
-    this.errorMessage,
+    this.errorMessage = '',
   });
 
   LoginState copyWith({

@@ -1,3 +1,5 @@
+import 'package:mentimeter/core/network/api_exception.dart';
+import 'package:mentimeter/core/network/response_messages.dart';
 import 'package:mentimeter/features/authentication/data/api/auth_api.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -25,14 +27,21 @@ class LoginController extends _$LoginController {
 
     try {
       await AuthApi().login(state.email ?? '', state.password ?? '');
-      state = state.copyWith(isSubmitting: false);
-      return true;
-    } catch (e) {
+    } on ApiException catch (ae) {
+      final message = ResponseMessages.getMessage(ae.code, ae.message);
+
+      state = state.copyWith(isSubmitting: false, errorMessage: message);
+
+      return false;
+    } catch (_) {
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Invalid email or password.',
+        errorMessage: 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.',
       );
+
       return false;
     }
+
+    return true;
   }
 }

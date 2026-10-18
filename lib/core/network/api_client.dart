@@ -106,10 +106,10 @@ class ApiClient {
 
   _ApiError _parseApiError(dynamic decoded, http.Response response) {
     if (decoded is Map<String, dynamic>) {
-      final code = decoded['code']?.toString();
+      final code = decoded['Code']?.toString();
 
       // Format response chung của BE.
-      final message = decoded['message'];
+      final message = decoded['Message'];
 
       if (message is String && message.trim().isNotEmpty) {
         return _ApiError(code: code, message: message);
@@ -139,7 +139,7 @@ class ApiClient {
       return _ApiError(code: code, message: 'Request failed.');
     }
 
-    return _ApiError(message: response.reasonPhrase ?? 'Request failed.');
+    return _ApiError(message: response.reasonPhrase ?? 'Request failed 2.');
   }
 
   /// Flattens ASP.NET Core's `ValidationProblemDetails.errors` map into a single message.
