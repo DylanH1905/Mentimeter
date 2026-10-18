@@ -12,6 +12,7 @@ import 'package:mentimeter/features/profile/presentation/pages/profile_page.dart
 import 'package:mentimeter/features/participant/presentation/pages/join_session_page.dart';
 import 'package:mentimeter/features/presentation/presentation/pages/presentation_dashboard_page.dart';
 import 'package:mentimeter/features/presentation/presentation/pages/create_presentation_page.dart';
+import 'package:mentimeter/features/presentation/presentation/pages/slide_builder_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authNotifier = ValueNotifier<bool>(
@@ -84,6 +85,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/presentations/new',
         builder: (context, state) => const CreatePresentationPage(),
+      ),
+      GoRoute(
+        path: '/presentations/:presentationId/slides',
+        builder: (context, state) => SlideBuilderPage(
+          presentationId: state.pathParameters['presentationId'],
+          presentationName: state.extra as String?,
+        ),
       ),
     ],
   );

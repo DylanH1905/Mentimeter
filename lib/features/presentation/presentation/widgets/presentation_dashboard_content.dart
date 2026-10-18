@@ -136,8 +136,9 @@ class _PresentationDashboardContentState
                                           : constraints.maxWidth >= 600
                                           ? 2
                                           : 1,
-                                      onOpen: (_) => _showNotReady(
-                                        'Opening presentations',
+                                      onOpen: (item) => context.push(
+                                        '/presentations/${item.id}/slides',
+                                        extra: item.title,
                                       ),
                                       onActions: (_) =>
                                           _showNotReady('Presentation actions'),
@@ -180,6 +181,7 @@ class _PresentationDashboardContentState
     return [
       for (var index = 0; index < presentations.length; index++)
         PresentationDashboardItem(
+          id: presentations[index].id,
           title: presentations[index].name,
           description: presentations[index].description,
           folder: 'All presentations',
