@@ -169,7 +169,7 @@ namespace API.Services.Implementations
 				cancellationToken);
 
 			var resetLink = QueryHelpers.AddQueryString(
-				$"{_smtpSettings.FrontendUrl.TrimEnd('/')}/#/reset-password",
+				$"{_smtpSettings.FrontendUrl.TrimEnd('/')}/reset-password",
 				new Dictionary<string, string?>
 				{
 					["email"] = user.Email,
