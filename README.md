@@ -27,9 +27,9 @@ Dự án tập trung khai thác tối đa năng lực phần cứng và thói qu
 Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3 – 5 màn hình/thành viên** (hỗ trợ nhóm từ 2 đến 5 người).
 
 ### 🔐 Module 1: Authentication & User Profile (5 màn hình)
-- [ ] `LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
-- [ ] `RegisterPage`: Đăng ký tài khoản mới và xác thực thông tin.
-- [ ] `ForgotPasswordPage`: Gửi mã OTP / link khôi phục mật khẩu.
+- [X] `LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
+- [X] `RegisterPage`: Đăng ký tài khoản mới và xác thực thông tin.
+- [X] `ForgotPasswordPage`: Gửi mã OTP / link khôi phục mật khẩu.
 - [ ] `ProfilePage`: Xem và chỉnh sửa thông tin cá nhân, cập nhật avatar.
 - [ ] `AccountSettingsPage`: Cài đặt giao diện (Light/Dark mode), ngôn ngữ, thông báo.
 
