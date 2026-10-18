@@ -27,37 +27,37 @@ Dự án tập trung khai thác tối đa năng lực phần cứng và thói qu
 Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3 – 5 màn hình/thành viên** (hỗ trợ nhóm từ 2 đến 5 người).
 
 ### 🔐 Module 1: Authentication & User Profile (5 màn hình)
-- [ ]`LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
-- [ ]`RegisterPage`: Đăng ký tài khoản mới và xác thực thông tin.
-- [ ]`ForgotPasswordPage`: Gửi mã OTP / link khôi phục mật khẩu.
-- [ ]`ProfilePage`: Xem và chỉnh sửa thông tin cá nhân, cập nhật avatar.
-- [ ]`AccountSettingsPage`: Cài đặt giao diện (Light/Dark mode), ngôn ngữ, thông báo.
+- [ ] `LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
+- [ ] `RegisterPage`: Đăng ký tài khoản mới và xác thực thông tin.
+- [ ] `ForgotPasswordPage`: Gửi mã OTP / link khôi phục mật khẩu.
+- [ ] `ProfilePage`: Xem và chỉnh sửa thông tin cá nhân, cập nhật avatar.
+- [ ] `AccountSettingsPage`: Cài đặt giao diện (Light/Dark mode), ngôn ngữ, thông báo.
 
 ### 📂 Module 2: Project & Presentation Management (5 màn hình)
-- [ ]`PresentationDashboardPage`: Danh sách bài thuyết trình, tìm kiếm, lọc theo tag/thư mục.
-- [ ]`CreatePresentationPage`: Tạo mới bài thuyết trình, chọn template dựng sẵn.
-- [ ]`SlideBuilderPage`: Soạn nội dung slide tương tác (Multiple Choice, Word Cloud, Rating/Scale, Open-ended).
-- [ ]`QuestionSettingsPage`: Cấu hình câu hỏi (thời gian giới hạn, điểm số, ẩn/hiện đáp án).
-- [ ]`SlideReorderPage`: Kéo thả sắp xếp thứ tự slide, preview trước khi bắt đầu live.
+- [ ] `PresentationDashboardPage`: Danh sách bài thuyết trình, tìm kiếm, lọc theo tag/thư mục.
+- [ ] `CreatePresentationPage`: Tạo mới bài thuyết trình, chọn template dựng sẵn.
+- [ ] `SlideBuilderPage`: Soạn nội dung slide tương tác (Multiple Choice, Word Cloud, Rating/Scale, Open-ended).
+- [ ] `QuestionSettingsPage`: Cấu hình câu hỏi (thời gian giới hạn, điểm số, ẩn/hiện đáp án).
+- [ ] `SlideReorderPage`: Kéo thả sắp xếp thứ tự slide, preview trước khi bắt đầu live.
 
 ### 🙋 Module 3: Participant Experience (5 màn hình)
-- [ ]`JoinSessionPage`: Nhập mã PIN hoặc **quét mã QR bằng Camera** để vào phòng.
-- [ ]`ParticipantLobbyPage`: Màn hình chờ host bắt đầu, nhập nickname và chọn avatar biểu cảm.
-- [ ]`ActiveVotePage`: Màn hình tương tác chọn đáp án, nhập chữ, kéo thang điểm theo thời gian thực.
-- [ ]`LiveFeedbackPage`: Màn hình nhận kết quả cá nhân (Đúng/Sai, điểm số, thứ hạng tức thời).
-- [ ]`AudienceQnAPage`: Màn hình gửi câu hỏi ẩn danh và upvote câu hỏi hay.
+- [ ] `JoinSessionPage`: Nhập mã PIN hoặc **quét mã QR bằng Camera** để vào phòng.
+- [ ] `ParticipantLobbyPage`: Màn hình chờ host bắt đầu, nhập nickname và chọn avatar biểu cảm.
+- [ ] `ActiveVotePage`: Màn hình tương tác chọn đáp án, nhập chữ, kéo thang điểm theo thời gian thực.
+- [ ] `LiveFeedbackPage`: Màn hình nhận kết quả cá nhân (Đúng/Sai, điểm số, thứ hạng tức thời).
+- [ ] `AudienceQnAPage`: Màn hình gửi câu hỏi ẩn danh và upvote câu hỏi hay.
 
 ### 🎙️ Module 4: Live Host Controller (4 màn hình)
-- [ ]`HostSessionControllerPage`: Bảng điều khiển live (Chuyển slide, khóa/mở nhận câu trả lời, show kết quả).
-- [ ]`SpeakerNotesTimerPage`: Đồng hồ bấm giờ đếm ngược và hiển thị ghi chú riêng cho diễn giả.
-- [ ]`LiveLeaderboardPage`: Màn hình bảng vàng / xếp hạng top điểm số sau mỗi câu hỏi.
-- [ ]`QnAModerationPage`: Duyệt, ghim hoặc đánh dấu đã trả lời cho các câu hỏi từ khán giả.
+- [ ] `HostSessionControllerPage`: Bảng điều khiển live (Chuyển slide, khóa/mở nhận câu trả lời, show kết quả).
+- [ ] `SpeakerNotesTimerPage`: Đồng hồ bấm giờ đếm ngược và hiển thị ghi chú riêng cho diễn giả.
+- [ ] `LiveLeaderboardPage`: Màn hình bảng vàng / xếp hạng top điểm số sau mỗi câu hỏi.
+- [ ] `QnAModerationPage`: Duyệt, ghim hoặc đánh dấu đã trả lời cho các câu hỏi từ khán giả.
 
 ### 📊 Module 5: Reports & Analytics (4 màn hình)
-- [ ]`ReportHistoryPage`: Danh sách lưu trữ các buổi thuyết trình đã kết thúc.
-- [ ]`SessionOverviewPage`: Báo cáo tổng quan (lượng người tham gia, tỷ lệ hoàn thành, thời lượng).
-- [ ]`QuestionDetailChartPage`: Biểu đồ chi tiết kết quả từng câu hỏi (Bar Chart, Pie Chart, Word Cloud).
-- [ ]`ExportSharePage`: Xuất dữ liệu báo cáo (PDF / Excel) và chia sẻ link kết quả.
+- [ ] `ReportHistoryPage`: Danh sách lưu trữ các buổi thuyết trình đã kết thúc.
+- [ ] `SessionOverviewPage`: Báo cáo tổng quan (lượng người tham gia, tỷ lệ hoàn thành, thời lượng).
+- [ ] `QuestionDetailChartPage`: Biểu đồ chi tiết kết quả từng câu hỏi (Bar Chart, Pie Chart, Word Cloud).
+- [ ] `ExportSharePage`: Xuất dữ liệu báo cáo (PDF / Excel) và chia sẻ link kết quả.
 
 ---
 
