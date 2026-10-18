@@ -12,10 +12,10 @@ class OpenEndedQuestionWidget extends StatelessWidget {
         const SlideBuilderFieldLabel('RESPONSE SETTINGS'), const SizedBox(height: 12),
         const SlideBuilderToggleRow(icon: Icons.short_text, label: 'Allow long answers', value: true, onChanged: _ignore),
         const SizedBox(height: 10),
-        const Text('Give participants room to explain their thinking in their own words.', style: TextStyle(color: Color(0xFF67746B), fontSize: 13, height: 1.45)),
+        Text('Give participants room to explain their thinking in their own words.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, height: 1.45)),
         const SizedBox(height: 15),
         const SlideBuilderFieldLabel('ANSWER LENGTH'), const SizedBox(height: 8),
-        DropdownButtonFormField<String>(initialValue: answerLength, decoration: slideBuilderInputDecoration('Answer length'), items: ['Short (up to 100 characters)', 'Medium (up to 250 characters)', 'Long (up to 500 characters)'].map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(), onChanged: onAnswerLengthChanged),
+        DropdownButtonFormField<String>(initialValue: answerLength, decoration: slideBuilderInputDecoration(context, 'Answer length'), items: ['Short (up to 100 characters)', 'Medium (up to 250 characters)', 'Long (up to 500 characters)'].map((v) => DropdownMenuItem(value: v, child: Text(v, overflow: TextOverflow.ellipsis))).toList(), onChanged: onAnswerLengthChanged),
       ]);
 }
 

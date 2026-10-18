@@ -71,19 +71,32 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColors.paper,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _addSlide,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Add slide'),
+          tooltip: 'Add slide',
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         body: SafeArea(
           child: Column(children: [
             SlideBuilderTopBar(
               presentationName: widget.presentationName ?? 'Untitled presentation',
-              onAddSlide: _addSlide,
               onDone: _save,
             ),
             Expanded(
               child: LayoutBuilder(builder: (context, constraints) {
                 final compact = constraints.maxWidth < 900;
                 return SingleChildScrollView(
-                  padding: EdgeInsets.all(compact ? 18 : 32),
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 18 : 32,
+                    compact ? 18 : 32,
+                    compact ? 18 : 32,
+                    compact ? 112 : 32,
+                  ),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1320),
@@ -91,15 +104,15 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _mobileModeSwitch(),
+                                _mobileModeSwitch(context),
                                 const SizedBox(height: 18),
-                                if (_showMobilePreview) _preview() else _editor(),
+                                if (_showMobilePreview) _preview() else _editor(context),
                               ],
                             )
                           : Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                SizedBox(width: 390, child: _editor()),
+                                SizedBox(width: 390, child: _editor(context)),
                                 const SizedBox(width: 32),
                                 Expanded(child: _preview()),
                               ],
@@ -113,21 +126,23 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
         ),
       );
 
-  Widget _mobileModeSwitch() => Container(
+  Widget _mobileModeSwitch(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         ),
         child: Row(children: [
           _mobileModeButton(
+            context: context,
             label: 'Build',
             icon: Icons.edit_outlined,
             selected: !_showMobilePreview,
             onTap: () => setState(() => _showMobilePreview = false),
           ),
           _mobileModeButton(
+            context: context,
             label: 'Preview',
             icon: Icons.visibility_outlined,
             selected: _showMobilePreview,
@@ -137,13 +152,14 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
       );
 
   Widget _mobileModeButton({
+    required BuildContext context,
     required String label,
     required IconData icon,
     required bool selected,
     required VoidCallback onTap,
   }) => Expanded(
         child: Material(
-          color: selected ? AppColors.green : Colors.transparent,
+          color: selected ? Theme.of(context).colorScheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
           child: InkWell(
             borderRadius: BorderRadius.circular(9),
@@ -155,11 +171,11 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
                 children: [
                   Icon(icon,
                       size: 17,
-                      color: selected ? Colors.white : AppColors.muted),
+                      color: selected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant),
                   const SizedBox(width: 7),
                   Text(label,
                       style: TextStyle(
-                        color: selected ? Colors.white : AppColors.muted,
+                        color: selected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       )),
@@ -170,32 +186,33 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
         ),
       );
 
-  Widget _editor() => Column(
+  Widget _editor(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('SLIDE 1', style: TextStyle(fontSize: 12, letterSpacing: 1.3, fontWeight: FontWeight.w800, color: AppColors.muted)),
+          Text('SLIDE 1', style: TextStyle(fontSize: 12, letterSpacing: 1.3, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 8),
-          const Text('Build your question', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Text('Build your question', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 5),
-          const Text('Choose a format, then make it your own.', style: TextStyle(color: AppColors.muted)),
+          Text('Choose a format, then make it your own.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 22),
-          _panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _panel(context: context, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const SlideBuilderFieldLabel('QUESTION TYPE'),
             const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: _SlideType.values.map(_typeChip).toList()),
+            Wrap(spacing: 8, runSpacing: 8, children: _SlideType.values.map((type) => _typeChip(context, type)).toList()),
             const SizedBox(height: 20),
             const SlideBuilderFieldLabel('YOUR QUESTION'),
             const SizedBox(height: 8),
-            TextField(controller: _question, maxLines: 3, minLines: 2, onChanged: (_) => setState(() {}), decoration: _inputDecoration('Ask your audience a question')),
+            TextField(controller: _question, maxLines: 3, minLines: 2, onChanged: (_) => setState(() {}), decoration: _inputDecoration(context, 'Ask your audience a question')),
           ])),
           const SizedBox(height: 14),
-          _panel(child: _typeSettings()),
+          _panel(context: context, child: _typeSettings()),
           const SizedBox(height: 14),
-          _panel(child: _toggleRow(Icons.visibility_outlined, 'Show results to audience', _showResults, (v) => setState(() => _showResults = v))),
+          _panel(context: context, child: _toggleRow(Icons.visibility_outlined, 'Show results to audience', _showResults, (v) => setState(() => _showResults = v))),
         ],
       );
 
-  Widget _typeChip(_SlideType type) {
+  Widget _typeChip(BuildContext context, _SlideType type) {
+    final colors = Theme.of(context).colorScheme;
     final selected = _type == type;
     return InkWell(
       onTap: () => setState(() => _type = type),
@@ -203,8 +220,8 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
       child: Container(
         width: 164,
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
-        decoration: BoxDecoration(color: selected ? const Color(0xFFEAF1E7) : Colors.white, borderRadius: BorderRadius.circular(11), border: Border.all(color: selected ? AppColors.green : AppColors.border, width: selected ? 1.5 : 1)),
-        child: Row(children: [Icon(type.icon, size: 18, color: selected ? AppColors.green : AppColors.muted), const SizedBox(width: 8), Flexible(child: Text(type.title, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? AppColors.green : AppColors.ink)))]),
+        decoration: BoxDecoration(color: selected ? colors.secondaryContainer : colors.surface, borderRadius: BorderRadius.circular(11), border: Border.all(color: selected ? colors.primary : colors.outlineVariant, width: selected ? 1.5 : 1)),
+        child: Row(children: [Icon(type.icon, size: 18, color: selected ? colors.primary : colors.onSurfaceVariant), const SizedBox(width: 8), Flexible(child: Text(type.title, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: selected ? colors.onSecondaryContainer : colors.onSurface)))]),
       ),
     );
   }
@@ -251,8 +268,8 @@ class _SlideBuilderPageState extends State<SlideBuilderPage> {
       );
 
   Widget _toggleRow(IconData icon, String label, bool value, ValueChanged<bool> onChanged) => SlideBuilderToggleRow(icon: icon, label: label, value: value, onChanged: onChanged);
-  Widget _panel({required Widget child}) => Container(width: double.infinity, padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border), boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: Offset(0, 4))]), child: child);
-  InputDecoration _inputDecoration(String hint) => slideBuilderInputDecoration(hint);
+  Widget _panel({required BuildContext context, required Widget child}) => Container(width: double.infinity, padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant), boxShadow: [BoxShadow(color: Theme.of(context).brightness == Brightness.dark ? Colors.transparent : AppColors.shadow, blurRadius: 14, offset: const Offset(0, 4))]), child: child);
+  InputDecoration _inputDecoration(BuildContext context, String hint) => slideBuilderInputDecoration(context, hint);
   void _addSlide() => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slide added to your presentation.')));
   void _save() => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slide saved.')));
 }

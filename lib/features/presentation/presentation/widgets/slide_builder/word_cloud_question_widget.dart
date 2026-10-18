@@ -24,16 +24,16 @@ class WordCloudQuestionWidget extends StatelessWidget {
         onChanged: _ignore,
       ),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         'Participants can submit multiple responses. Similar words are grouped in the cloud.',
-        style: TextStyle(color: Color(0xFF67746B), fontSize: 13, height: 1.45),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, height: 1.45),
       ),
       const SizedBox(height: 15),
       const SlideBuilderFieldLabel('MAXIMUM RESPONSES PER PERSON'),
       const SizedBox(height: 8),
       DropdownButtonFormField<int>(
         initialValue: maxResponses,
-        decoration: slideBuilderInputDecoration('Responses'),
+        decoration: slideBuilderInputDecoration(context, 'Responses'),
         items: [1, 2, 3, 5, 10]
             .map((n) => DropdownMenuItem(value: n, child: Text('$n responses')))
             .toList(),

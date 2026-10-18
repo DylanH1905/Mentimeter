@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../core/themes/app_colors.dart';
 import 'slide_builder_fields.dart';
 
 class MultipleChoiceQuestionWidget extends StatelessWidget {
@@ -14,11 +13,11 @@ class MultipleChoiceQuestionWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: const SlideBuilderFieldLabel('ANSWER OPTIONS')), Text('${options.length} options', style: const TextStyle(fontSize: 12, color: AppColors.muted))]),
+        Row(children: [Expanded(child: const SlideBuilderFieldLabel('ANSWER OPTIONS')), Text('${options.length} options', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant))]),
         const SizedBox(height: 10),
         ...List.generate(options.length, (i) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
-          Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFF0F2ED), borderRadius: BorderRadius.circular(7)), child: Text(String.fromCharCode(65 + i), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted))),
-          const SizedBox(width: 8), Expanded(child: TextField(controller: options[i], onChanged: (_) => onChanged(), decoration: slideBuilderInputDecoration('Option ${i + 1}'))),
+          Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(7)), child: Text(String.fromCharCode(65 + i), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurfaceVariant))),
+          const SizedBox(width: 8), Expanded(child: TextField(controller: options[i], onChanged: (_) => onChanged(), decoration: slideBuilderInputDecoration(context, 'Option ${i + 1}'))),
           IconButton(onPressed: options.length <= 2 ? null : () => onRemoveOption(i), icon: const Icon(Icons.close, size: 18), tooltip: 'Remove option'),
         ]))),
         TextButton.icon(onPressed: onAddOption, icon: const Icon(Icons.add, size: 17), label: const Text('Add option')),

@@ -38,18 +38,18 @@ class SlideBuilderPreview extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Text('LIVE PREVIEW',
+            Text('LIVE PREVIEW',
                 style: TextStyle(
                     fontSize: 12,
                     letterSpacing: 1.3,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.muted)),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const Spacer(),
-            const Icon(Icons.desktop_windows_outlined,
-                size: 17, color: AppColors.muted),
+            Icon(Icons.desktop_windows_outlined,
+                size: 17, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(width: 7),
-            const Text('Audience view',
-                style: TextStyle(fontSize: 13, color: AppColors.muted)),
+            Text('Audience view',
+                style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           ]),
           const SizedBox(height: 14),
           Container(
@@ -134,17 +134,17 @@ class SlideBuilderPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border)),
+                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
             child: Row(children: [
-              const Icon(Icons.tips_and_updates_outlined,
-                  color: AppColors.green),
+              Icon(Icons.tips_and_updates_outlined,
+                  color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 10),
               Expanded(
                   child: Text(_subtitle,
-                      style: const TextStyle(
-                          color: AppColors.muted, fontSize: 13))),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13))),
             ]),
           ),
         ],
