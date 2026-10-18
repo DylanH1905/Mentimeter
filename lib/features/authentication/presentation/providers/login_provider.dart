@@ -35,7 +35,7 @@ class LoginController extends _$LoginController {
         state.password ?? '',
       );
 
-      ref.read(authControllerProvider.notifier).loginSuccess(auth);
+      await ref.read(authControllerProvider.notifier).loginSuccess(auth);
 
       state = state.copyWith(isSubmitting: false);
       return true;

@@ -2,15 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentimeter/app/routes.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
+import 'package:mentimeter/features/authentication/presentation/providers/auth_provider.dart';
 
-class App extends ConsumerWidget  {
+class App extends ConsumerStatefulWidget {
   static const String appName = "Mentimeter";
   static const String version = "1.0.0";
 
   const App({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<App> createState() => _AppState();
+}
+
+class _AppState extends ConsumerState<App> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(authControllerProvider.notifier).restoreSession(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
 
     return MaterialApp.router(

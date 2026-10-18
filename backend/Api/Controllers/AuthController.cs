@@ -3,6 +3,7 @@ using API.Services.Interfaces;
 using BusinessObjects.DTOs.Users;
 using API.Exceptions;
 using BusinessObjects.Constants;
+using Microsoft.AspNetCore.Authorization;
 
 namespace API.Controllers
 {
@@ -109,6 +110,22 @@ namespace API.Controllers
 			{
 				Message = "Your password has been reset successfully."
 			});
+		}
+
+		[Authorize]
+		[HttpGet("me")]
+		public async Task<IActionResult> GetCurrentUser()
+		{
+			var userId = User.FindFirst(
+				System.Security.Claims.ClaimTypes.NameIdentifier
+			)?.Value;
+
+			if (string.IsNullOrEmpty(userId))
+				return Unauthorized();
+
+			var user = await _userService.GetByIdAsync(int.Parse(userId));
+
+			return Ok(user);
 		}
 	}
 }

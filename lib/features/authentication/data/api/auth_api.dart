@@ -14,7 +14,12 @@ class AuthApi {
     return AuthModel.fromJson(response);
   }
 
-  Future<AuthModel> register(String email, String password, String confirmPassword, String displayName) async {
+  Future<AuthModel> register(
+    String email,
+    String password,
+    String confirmPassword,
+    String displayName,
+  ) async {
     ApiClient apiClient = ApiClient();
 
     final response = await apiClient.post(
@@ -35,9 +40,7 @@ class AuthApi {
 
     final response = await apiClient.post(
       '/auth/forgot-password',
-      body: {
-        'email': email
-      }
+      body: {'email': email},
     );
 
     return;
@@ -58,9 +61,18 @@ class AuthApi {
         'token': token,
         'newPassword': newPassword,
         'confirmPassword': confirmPassword,
-      }
+      },
     );
 
     return;
+  }
+
+  Future<Map<String, dynamic>> getCurrentUser(String token) async {
+    final response = await ApiClient().get(
+      '/auth/me',
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    return Map<String, dynamic>.from(response);
   }
 }
