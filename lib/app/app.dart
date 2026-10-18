@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentimeter/app/routes.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
 
-class App extends StatelessWidget {
+class App extends ConsumerWidget  {
   static const String appName = "Mentimeter";
   static const String version = "1.0.0";
 
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(appRouterProvider);
+
     return MaterialApp.router(
       title: App.appName,
       theme: ThemeData(
@@ -23,7 +26,8 @@ class App extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
         ),
       ),
-      routerConfig: appRouter,
+      routerConfig: router,
+      debugShowCheckedModeBanner: false,
     );
   }
 }

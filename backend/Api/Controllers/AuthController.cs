@@ -35,6 +35,7 @@ namespace API.Controllers
 					Id = account.Id,
 					Name = account.Name,
 					Email = account.Email,
+					Role = account.Role,
 				}
 			});
 		}
@@ -70,6 +71,7 @@ namespace API.Controllers
 					Id = user.Id,
 					Name = user.Name,
 					Email = user.Email,
+					Role = user.Role,
 				}
 			});
 		}

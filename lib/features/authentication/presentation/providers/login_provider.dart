@@ -4,6 +4,7 @@ import 'package:mentimeter/features/authentication/data/api/auth_api.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/entities/login_state.dart';
+import 'auth_provider.dart';
 
 part 'login_provider.g.dart';
 
@@ -23,25 +24,40 @@ class LoginController extends _$LoginController {
   }
 
   Future<bool> submit() async {
-    state = state.copyWith(isSubmitting: true, errorMessage: null);
+    state = state.copyWith(
+      isSubmitting: true,
+      errorMessage: null,
+    );
 
     try {
-      await AuthApi().login(state.email ?? '', state.password ?? '');
+      final auth = await AuthApi().login(
+        state.email ?? '',
+        state.password ?? '',
+      );
+
+      ref.read(authControllerProvider.notifier).loginSuccess(auth);
+
+      state = state.copyWith(isSubmitting: false);
+      return true;
     } on ApiException catch (ae) {
-      final message = ResponseMessages.getMessage(ae.code, ae.message);
+      final message = ResponseMessages.getMessage(
+        ae.code,
+        ae.message,
+      );
 
-      state = state.copyWith(isSubmitting: false, errorMessage: message);
-
-      return false;
-    } catch (_) {
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.',
+        errorMessage: message,
+      );
+
+      return false;
+    } catch (e) {
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: 'Đã xảy ra lỗi không mong muốn. Vui lòng thử lại.' + e.toString(),
       );
 
       return false;
     }
-
-    return true;
   }
 }

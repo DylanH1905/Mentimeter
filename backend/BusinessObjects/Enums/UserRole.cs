@@ -6,21 +6,21 @@ using System.Threading.Tasks;
 
 namespace BusinessObjects.Enums
 {
-    public enum UserRole
-    {
-        /// <summary>
-        /// Admin Role
-        /// </summary>
-        ADMIN = 3,
+	public enum UserRole
+	{
+		/// <summary>
+		/// Admin Role
+		/// </summary>
+		ADMIN = 3,
 
-        /// <summary>
-        /// Host Role
-        /// </summary>
-        HOST = 6,
+		/// <summary>
+		/// Host Role
+		/// </summary>
+		HOST = 6,
 
-        /// <summary>
-        /// Participant Role
-        /// </summary>
-        PARTICIPANT = 9,
-    }
+		/// <summary>
+		/// Participant Role
+		/// </summary>
+		PARTICIPANT = 9,
+	}
 }

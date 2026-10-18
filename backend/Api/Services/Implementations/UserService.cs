@@ -6,6 +6,7 @@ using API.Services.Interfaces;
 using AutoMapper;
 using BusinessObjects.Constants;
 using BusinessObjects.DTOs.Users;
+using BusinessObjects.Enums;
 using BusinessObjects.Models;
 using Microsoft.AspNetCore.WebUtilities;
 using System.Linq.Expressions;
@@ -19,8 +20,8 @@ namespace API.Services.Implementations
 		private readonly IUserRepository _repository;
 		private readonly IPasswordResetRepository _passwordResetRepository;
 		private readonly IMapper _mapper;
-        private readonly IEmailService _emailService;
-        private readonly SmtpSettings _smtpSettings;
+		private readonly IEmailService _emailService;
+		private readonly SmtpSettings _smtpSettings;
 
 		private static readonly TimeSpan TokenLifetime =
 			TimeSpan.FromMinutes(15);
@@ -50,7 +51,8 @@ namespace API.Services.Implementations
 			}
 
 			user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-
+			user.Status = true;
+			user.Role = UserRole.HOST; // Default role is HOST
 			user.CreatedAt = DateTime.UtcNow;
 
 			await _repository.AddAsync(user, cancellationToken);
@@ -164,9 +166,7 @@ namespace API.Services.Implementations
 				UsedAtUtc = null
 			};
 
-			await _passwordResetRepository.CreateAsync(
-				resetToken,
-				cancellationToken);
+			await _passwordResetRepository.CreateAsync(resetToken, cancellationToken);
 
 			var resetLink = QueryHelpers.AddQueryString(
 				$"{_smtpSettings.FrontendUrl.TrimEnd('/')}/reset-password",

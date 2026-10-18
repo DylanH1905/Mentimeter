@@ -42,7 +42,7 @@ final class ResetPasswordControllerProvider
 }
 
 String _$resetPasswordControllerHash() =>
-    r'fe09de08b8307d84d570e72b4912b4e7ec26b589';
+    r'cfb2003bd48f014f94092a0d259882ee37865615';
 
 abstract class _$ResetPasswordController extends $Notifier<ResetPasswordState> {
   ResetPasswordState build();

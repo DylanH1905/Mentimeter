@@ -41,7 +41,7 @@ final class LoginControllerProvider
   }
 }
 
-String _$loginControllerHash() => r'b2c4bea6acce3e4673bddbd10491683ad52df4d9';
+String _$loginControllerHash() => r'31824deff2529d0ea76042e2c97528fb308d88b6';
 
 abstract class _$LoginController extends $Notifier<LoginState> {
   LoginState build();

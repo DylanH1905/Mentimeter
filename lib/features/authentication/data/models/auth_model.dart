@@ -1,10 +1,15 @@
 import '../../domain/entities/auth_entity.dart';
 
 class AuthModel extends AuthEntity {
+
+  final String token;
+
   const AuthModel({
     required super.id,
     required super.email,
     required super.displayName,
+    required super.role,
+    required this.token,
   });
 
   factory AuthModel.fromJson(Map<String, dynamic> json) {
@@ -13,6 +18,8 @@ class AuthModel extends AuthEntity {
       id: user['id'].toString(),
       email: user['email'] as String,
       displayName: user['name'] as String,
+      token: json['token'] as String,
+      role: user['role'] as String,
     );
   }
 }
