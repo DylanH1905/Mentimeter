@@ -1,7 +1,5 @@
 namespace API.Configurations
 {
-
-
 	public class SmtpSettings
 	{
 		public string Host { get; set; } = string.Empty;

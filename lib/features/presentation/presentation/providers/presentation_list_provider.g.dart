@@ -44,7 +44,7 @@ final class PresentationListControllerProvider
 }
 
 String _$presentationListControllerHash() =>
-    r'4d08f06d5b1d437519e8a8aa78aad5d4b5659101';
+    r'02ce39d5c53511769712f5de5fce46a8c9b555d6';
 
 abstract class _$PresentationListController
     extends $Notifier<PresentationListState> {

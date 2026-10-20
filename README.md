@@ -36,9 +36,9 @@ Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3
 ### 📂 Module 2: Project & Presentation Management (5 màn hình)
 - [X] `PresentationDashboardPage`: Danh sách bài thuyết trình, tìm kiếm, lọc theo tag/thư mục.
 - [ ] `CreatePresentationPage`: Tạo mới bài thuyết trình, chọn template dựng sẵn.
-- [ ] `SlideBuilderPage`: Soạn nội dung slide tương tác (Multiple Choice, Word Cloud, Rating/Scale, Open-ended).
+- [X] `SlideBuilderPage`: Soạn nội dung slide tương tác (Multiple Choice, Word Cloud, Rating/Scale, Open-ended).
 - [ ] `QuestionSettingsPage`: Cấu hình câu hỏi (thời gian giới hạn, điểm số, ẩn/hiện đáp án).
-- [ ] `SlideReorderPage`: Kéo thả sắp xếp thứ tự slide, preview trước khi bắt đầu live.
+- [X] `SlideReorderPage`: Kéo thả sắp xếp thứ tự slide, preview trước khi bắt đầu live.
 
 ### 🙋 Module 3: Participant Experience (5 màn hình)
 - [ ] `JoinSessionPage`: Nhập mã PIN hoặc **quét mã QR bằng Camera** để vào phòng.

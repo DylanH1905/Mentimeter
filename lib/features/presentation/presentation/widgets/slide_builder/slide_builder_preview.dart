@@ -14,6 +14,8 @@ class SlideBuilderPreview extends StatelessWidget {
     required this.scaleMin,
     required this.scaleMax,
     required this.scaleStyle,
+    required this.slideNumber,
+    required this.slideCount,
   });
 
   final String type;
@@ -25,6 +27,8 @@ class SlideBuilderPreview extends StatelessWidget {
   final int scaleMin;
   final int scaleMax;
   final String scaleStyle;
+  final int slideNumber;
+  final int slideCount;
 
   String get _subtitle => switch (type) {
         'Multiple Choice' => 'Choose one or more answers',
@@ -95,9 +99,8 @@ class SlideBuilderPreview extends StatelessWidget {
                                 letterSpacing: 1.2,
                                 fontWeight: FontWeight.w800)),
                         const Spacer(),
-                        const Text('1 / 1',
-                            style: TextStyle(
-                                color: Colors.white54, fontSize: 12)),
+                        Text('$slideNumber / $slideCount',
+                            style: const TextStyle(color: Colors.white54, fontSize: 12)),
                       ]),
                       const SizedBox(height: 22),
                       Text(

@@ -6,7 +6,6 @@ namespace BusinessObjects.Models
 
 		public int UserId { get; set; }
 
-		// SHA-256 hash của token, không phải token gốc.
 		public required string TokenHash { get; set; }
 
 		public DateTime ExpiresAtUtc { get; set; }
