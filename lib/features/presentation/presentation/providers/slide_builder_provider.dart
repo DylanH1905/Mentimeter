@@ -18,6 +18,7 @@ class SlideBuilderController extends _$SlideBuilderController {
   String? presentationId;
   String saveStatus = 'All changes saved';
   Timer? _saveTimer;
+  Future<void> _apiQueue = Future<void>.value();
   int _loadGeneration = 0;
 
   final question = TextEditingController();
@@ -57,7 +58,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     }
 
     try {
-      final existing = await _api.fetchSlides(id!);
+      final existing = await _enqueueApi(() => _api.fetchSlides(id!));
       if (generation != _loadGeneration) return;
       slides
         ..clear()
@@ -104,6 +105,18 @@ class SlideBuilderController extends _$SlideBuilderController {
   }
 
   void refresh() => state++;
+
+  Future<T> _enqueueApi<T>(Future<T> Function() request) {
+    final completer = Completer<T>();
+    _apiQueue = _apiQueue.then((_) async {
+      try {
+        completer.complete(await request());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
 
   /// Notify the UI and save the active slide after the user pauses typing.
   void edit() {
@@ -218,7 +231,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     answerLength = slide['answerLength'] as String;
   }
 
-  void addSlide() {
+  Future<void> addSlide() async {
     storeCurrentSlide();
     final slide = {
       'id': null,
@@ -238,8 +251,29 @@ class SlideBuilderController extends _$SlideBuilderController {
     slides.add(slide);
     currentSlide = slides.length - 1;
     _restore(slide);
+    saveStatus = 'Saving';
     refresh();
-    unawaited(_createSlide(slide));
+
+    final id = presentationId;
+    if (id == null || int.tryParse(id) == null) {
+      saveStatus = 'Not connected';
+      refresh();
+      return;
+    }
+
+    final createTask = _createAndAssignId(id, slide);
+    slide['_createTask'] = createTask;
+    try {
+      await createTask;
+      slide.remove('_createTask');
+      saveStatus = _saveTimer?.isActive == true
+          ? 'Unsaved changes'
+          : 'All changes saved';
+    } catch (_) {
+      slide.remove('_createTask');
+      saveStatus = 'Save failed';
+    }
+    refresh();
   }
 
   Future<void> _ensureCreated(Map<String, dynamic> slide) async {
@@ -250,13 +284,24 @@ class SlideBuilderController extends _$SlideBuilderController {
     if (id == null || int.tryParse(id) == null) {
       throw StateError('No presentation is available for autosave.');
     }
-    final task = _api
-        .createSlide(id, _requestFor(slide, slides.indexOf(slide)))
-        .then((created) {
-      slide['id'] = created.id;
-    });
+    final task = _createAndAssignId(id, slide);
     slide['_createTask'] = task;
     await task;
+  }
+
+  Future<void> _createAndAssignId(
+    String presentationId,
+    Map<String, dynamic> slide,
+  ) async {
+    final created = await _enqueueApi(() => _api.createSlide(
+          presentationId,
+          _requestFor(slide, slides.indexOf(slide)),
+        ));
+
+    // Store the server ID before the queued create completes so any pending
+    // autosave waits for this ID and updates the same persisted slide.
+    slide['id'] = created.id;
+    refresh();
   }
 
   Future<void> _createSlide(Map<String, dynamic> slide) async {
@@ -269,11 +314,11 @@ class SlideBuilderController extends _$SlideBuilderController {
       slide.remove('_createTask');
       final order = slides.indexOf(slide);
       if (order >= 0 && slide['order'] != order) {
-        await _api.updateSlide(
-          id,
-          slide['id'] as int,
-          _requestFor(slide, order),
-        );
+        await _enqueueApi(() => _api.updateSlide(
+              id,
+              slide['id'] as int,
+              _requestFor(slide, order),
+            ));
         slide['order'] = order;
       }
       saveStatus = _saveTimer?.isActive == true
@@ -295,11 +340,11 @@ class SlideBuilderController extends _$SlideBuilderController {
       await _ensureCreated(slide);
       if (!slides.contains(slide)) return;
       final order = slides.indexOf(slide);
-      await _api.updateSlide(
-        id,
-        slide['id'] as int,
-        _requestFor(slide, order),
-      );
+      await _enqueueApi(() => _api.updateSlide(
+            id,
+            slide['id'] as int,
+            _requestFor(slide, order),
+          ));
       slide['order'] = order;
       saveStatus = _saveTimer?.isActive == true
           ? 'Unsaved changes'
@@ -314,6 +359,10 @@ class SlideBuilderController extends _$SlideBuilderController {
     if (slides.length <= 1) return;
     _saveTimer?.cancel();
     final slide = slides[index];
+    final id = presentationId;
+    final deleteRequest = id != null && int.tryParse(id) != null
+        ? _deleteFromServer(id, slide)
+        : null;
     final removedCurrent = index == currentSlide;
     slides.removeAt(index);
     if (removedCurrent) {
@@ -324,19 +373,29 @@ class SlideBuilderController extends _$SlideBuilderController {
     }
     refresh();
 
-    final id = presentationId;
-    if (id == null || int.tryParse(id) == null) return;
+    if (deleteRequest == null) {
+      saveStatus = 'Not connected';
+      refresh();
+      return;
+    }
     saveStatus = 'Saving';
     refresh();
     try {
-      await _ensureCreated(slide);
-      await _api.deleteSlide(id, slide['id'] as int);
-      await _saveSlideOrders();
+      await deleteRequest;
       saveStatus = 'All changes saved';
     } catch (_) {
       saveStatus = 'Save failed';
     }
     refresh();
+  }
+
+  Future<void> _deleteFromServer(
+    String presentationId,
+    Map<String, dynamic> slide,
+  ) async {
+    if (slide['id'] is! int) await _ensureCreated(slide);
+    await _enqueueApi(
+        () => _api.deleteSlide(presentationId, slide['id'] as int));
   }
 
   void reorderSlides(int oldIndex, int newIndex) {
@@ -365,7 +424,11 @@ class SlideBuilderController extends _$SlideBuilderController {
         if (slide['id'] is int) {
           final id = presentationId;
           if (id == null) return;
-          await _api.updateSlide(id, slide['id'] as int, _requestFor(slide, i));
+          await _enqueueApi(() => _api.updateSlide(
+                id,
+                slide['id'] as int,
+                _requestFor(slide, i),
+              ));
           slide['order'] = i;
         }
       }

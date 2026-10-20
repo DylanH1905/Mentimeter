@@ -115,9 +115,9 @@ namespace API.Services.Implementations
 			return _mapper.Map<SlideResponseDTO>(slide);
 		}
 
-		public async Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, SlideRequestDTO request, CancellationToken cancellationToken = default)
+		public async Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, int slideId, SlideRequestDTO request, CancellationToken cancellationToken = default)
 		{
-			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == request.Id, cancellationToken);
+			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == slideId, cancellationToken);
 			if (slide == null)
 			{
 				throw new KeyNotFoundException("Slide not found");
@@ -141,6 +141,7 @@ namespace API.Services.Implementations
 
 			_slideRepository.Delete(slide);
 			await _slideRepository.SaveChangesAsync(cancellationToken);
+			await _slideRepository.NormalizeOrderAsync(presentationId, cancellationToken);
 
 			return _mapper.Map<SlideResponseDTO>(slide);
 		}

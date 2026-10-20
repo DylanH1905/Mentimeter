@@ -27,7 +27,7 @@ namespace API.Services.Interfaces
 
 		Task<SlideResponseDTO> AddSlideAsync(int presentationId, SlideRequestDTO request);
 
-		Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, SlideRequestDTO request, CancellationToken cancellationToken = default);
+		Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, int slideId, SlideRequestDTO request, CancellationToken cancellationToken = default);
 
 		Task<SlideResponseDTO> DeleteSlideAsync(int presentationId, int slideId, CancellationToken cancellationToken = default);
 	}

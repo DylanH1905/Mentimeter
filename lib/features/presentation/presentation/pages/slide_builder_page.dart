@@ -40,7 +40,9 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: builder.addSlide,
+        onPressed: builder.saveStatus == 'Loading slides'
+            ? null
+            : builder.addSlide,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add slide'),
         tooltip: 'Add slide',

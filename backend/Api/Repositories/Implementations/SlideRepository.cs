@@ -69,5 +69,21 @@ namespace API.Repositories.Implementations
 				.Where(s => s.PresentationId == presentationId)
 				.ToListAsync(cancellationToken);
 		}
+
+		public async Task NormalizeOrderAsync(int presentationId, CancellationToken cancellationToken = default)
+		{
+			var slides = await _context.Slides
+				.Where(s => s.PresentationId == presentationId)
+				.OrderBy(s => s.Order)
+				.ThenBy(s => s.Id)
+				.ToListAsync(cancellationToken);
+
+			for (var index = 0; index < slides.Count; index++)
+			{
+				slides[index].Order = index;
+			}
+
+			await _context.SaveChangesAsync(cancellationToken);
+		}
     }
 }

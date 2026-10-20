@@ -92,7 +92,7 @@ namespace API.Controllers
 		{
 			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
 
-			var slide = await _presentationService.UpdateSlidesAsync(id, request, cancellationToken);
+			var slide = await _presentationService.UpdateSlidesAsync(id, slideId, request, cancellationToken);
 
 			return Ok(slide);
 		}
