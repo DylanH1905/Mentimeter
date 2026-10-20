@@ -4,6 +4,7 @@ using API.Services.Interfaces;
 using AutoMapper;
 using BusinessObjects.DTOs.Presentations;
 using BusinessObjects.Models;
+using System.Text.Json;
 
 namespace API.Services.Implementations
 {
@@ -54,6 +55,29 @@ namespace API.Services.Implementations
 
 			await _repository.AddAsync(presentation, cancellationToken);
 			await _repository.SaveChangesAsync(cancellationToken);
+
+			var initialSlide = new Slide
+			{
+				PresentationId = presentation.Id,
+				Order = 0,
+				Type = "multiple_choice",
+				Question = "What helps you do your best work?",
+				ConfigurationJson = JsonSerializer.Serialize(new
+				{
+					options = new[] { "A clear goal", "Time to focus", "A great team" },
+					allowMultiple = false,
+					showResults = true,
+					showLabels = true,
+					scaleMin = 1,
+					scaleMax = 5,
+					scaleStyle = "Numbers",
+					maxWordResponses = 3,
+					answerLength = "Long (up to 500 characters)"
+				})
+			};
+
+			await _slideRepository.AddAsync(initialSlide, cancellationToken);
+			await _slideRepository.SaveChangesAsync(cancellationToken);
 
 			return _mapper.Map<PresentationResponseDTO>(presentation);
 		}
