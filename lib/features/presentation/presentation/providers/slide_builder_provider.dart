@@ -1,24 +1,27 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:mentimeter/features/presentation/data/api/slide_api.dart';
 import 'package:mentimeter/features/presentation/data/models/slide_model.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'slide_builder_provider.g.dart';
 
-/// Shared editing context for the slide builder and its child widgets.
+/// Shared editing context and autosave operations for the slide builder.
 @Riverpod(keepAlive: true)
 class SlideBuilderController extends _$SlideBuilderController {
+  final SlideApi _api = SlideApi();
   SlideType type = SlideType.multipleChoice;
   final slides = <Map<String, dynamic>>[];
   int currentSlide = 0;
+  String? presentationId;
+  String saveStatus = 'All changes saved';
+  Timer? _saveTimer;
+  int _loadGeneration = 0;
 
-  final question = TextEditingController(
-    text: 'What helps you do your best work?',
-  );
-  final options = <TextEditingController>[
-    TextEditingController(text: 'A clear goal'),
-    TextEditingController(text: 'Time to focus'),
-    TextEditingController(text: 'A great team'),
-  ];
+  final question = TextEditingController();
+  final options = <TextEditingController>[];
   bool allowMultiple = false;
   bool showResults = true;
   bool showLabels = true;
@@ -31,18 +34,58 @@ class SlideBuilderController extends _$SlideBuilderController {
   @override
   int build() {
     ref.onDispose(_dispose);
+    _setDefaultSlideFields();
     slides.add(_capture());
     return 0;
   }
 
-  void reset() {
+  Future<void> initialize(String? id) async {
+    final generation = ++_loadGeneration;
+    _saveTimer?.cancel();
+    presentationId = id;
+    slides.clear();
+    currentSlide = 0;
+    _setDefaultSlideFields();
+    slides.add(_capture());
+    saveStatus = 'Loading slides';
+    refresh();
+
+    if (int.tryParse(id ?? '') == null) {
+      saveStatus = 'Not connected';
+      refresh();
+      return;
+    }
+
+    try {
+      final existing = await _api.fetchSlides(id!);
+      if (generation != _loadGeneration) return;
+      slides
+        ..clear()
+        ..addAll(existing.map(_fromModel));
+      if (slides.isEmpty) {
+        slides.add(_capture());
+        saveStatus = 'Saving';
+        refresh();
+        await _createSlide(slides.first);
+      } else {
+        currentSlide = 0;
+        _restore(slides.first);
+        saveStatus = 'All changes saved';
+        refresh();
+      }
+    } catch (_) {
+      if (generation != _loadGeneration) return;
+      saveStatus = 'Load failed';
+      refresh();
+    }
+  }
+
+  void _setDefaultSlideFields() {
+    type = SlideType.multipleChoice;
+    question.text = 'What helps you do your best work?';
     for (final option in options) {
       option.dispose();
     }
-    slides.clear();
-    currentSlide = 0;
-    type = SlideType.multipleChoice;
-    question.text = 'What helps you do your best work?';
     options
       ..clear()
       ..addAll([
@@ -58,13 +101,30 @@ class SlideBuilderController extends _$SlideBuilderController {
     scaleStyle = 'Numbers';
     maxWordResponses = 3;
     answerLength = 'Long (up to 500 characters)';
-    slides.add(_capture());
-    refresh();
   }
 
   void refresh() => state++;
 
+  /// Notify the UI and save the active slide after the user pauses typing.
+  void edit() {
+    storeCurrentSlide();
+    if (int.tryParse(presentationId ?? '') == null) {
+      saveStatus = 'Not connected';
+      refresh();
+      return;
+    }
+    saveStatus = 'Unsaved changes';
+    refresh();
+    _saveTimer?.cancel();
+    final slide = slides[currentSlide];
+    _saveTimer = Timer(const Duration(seconds: 2), () {
+      unawaited(_saveSlide(slide));
+    });
+  }
+
   Map<String, dynamic> _capture() => {
+        'id': null,
+        'order': slides.length,
         'type': type,
         'question': question.text,
         'options': options.map((option) => option.text).toList(),
@@ -78,7 +138,57 @@ class SlideBuilderController extends _$SlideBuilderController {
         'answerLength': answerLength,
       };
 
-  void storeCurrentSlide() => slides[currentSlide] = _capture();
+  Map<String, dynamic> _fromModel(SlideModel model) {
+    final config = model.configuration;
+    return {
+      'id': model.id,
+      'order': model.order,
+      'type': SlideTypePresentation.fromApi(model.type),
+      'question': model.question,
+      'options': List<String>.from(config['options'] as List? ?? const []),
+      'allowMultiple': config['allowMultiple'] as bool? ?? false,
+      'showResults': config['showResults'] as bool? ?? true,
+      'showLabels': config['showLabels'] as bool? ?? true,
+      'scaleMin': config['scaleMin'] as int? ?? 1,
+      'scaleMax': config['scaleMax'] as int? ?? 5,
+      'scaleStyle': config['scaleStyle'] as String? ?? 'Numbers',
+      'maxWordResponses': config['maxWordResponses'] as int? ?? 3,
+      'answerLength': config['answerLength'] as String? ??
+          'Long (up to 500 characters)',
+    };
+  }
+
+  Map<String, dynamic> _requestFor(Map<String, dynamic> slide, int order) => {
+        'type': (slide['type'] as SlideType).apiValue,
+        'question': slide['question'] as String,
+        'configurationJson': jsonEncode({
+          'options': slide['options'],
+          'allowMultiple': slide['allowMultiple'],
+          'showResults': slide['showResults'],
+          'showLabels': slide['showLabels'],
+          'scaleMin': slide['scaleMin'],
+          'scaleMax': slide['scaleMax'],
+          'scaleStyle': slide['scaleStyle'],
+          'maxWordResponses': slide['maxWordResponses'],
+          'answerLength': slide['answerLength'],
+        }),
+        'order': order,
+      };
+
+  void storeCurrentSlide() {
+    if (slides.isNotEmpty && currentSlide < slides.length) {
+      final snapshot = _capture()
+        ..['id'] = slides[currentSlide]['id']
+        ..['order'] = currentSlide;
+      slides[currentSlide] = snapshot;
+    }
+  }
+
+  Future<void> saveCurrentSlide() async {
+    _saveTimer?.cancel();
+    storeCurrentSlide();
+    await _saveSlide(slides[currentSlide]);
+  }
 
   void selectSlide(int index) {
     if (index == currentSlide) return;
@@ -108,22 +218,11 @@ class SlideBuilderController extends _$SlideBuilderController {
     answerLength = slide['answerLength'] as String;
   }
 
-  void removeSlide(int index) {
-    if (slides.length <= 1) return;
-    storeCurrentSlide();
-    slides.removeAt(index);
-    if (index == currentSlide) {
-      currentSlide = index.clamp(0, slides.length - 1).toInt();
-      _restore(slides[currentSlide]);
-    } else if (index < currentSlide) {
-      currentSlide--;
-    }
-    refresh();
-  }
-
   void addSlide() {
     storeCurrentSlide();
-    slides.add({
+    final slide = {
+      'id': null,
+      'order': slides.length,
       'type': SlideType.multipleChoice,
       'question': '',
       'options': <String>['', ''],
@@ -135,8 +234,109 @@ class SlideBuilderController extends _$SlideBuilderController {
       'scaleStyle': 'Numbers',
       'maxWordResponses': 3,
       'answerLength': 'Long (up to 500 characters)',
+    };
+    slides.add(slide);
+    currentSlide = slides.length - 1;
+    _restore(slide);
+    refresh();
+    unawaited(_createSlide(slide));
+  }
+
+  Future<void> _ensureCreated(Map<String, dynamic> slide) async {
+    if (slide['id'] is int) return;
+    final pending = slide['_createTask'];
+    if (pending is Future<void>) return pending;
+    final id = presentationId;
+    if (id == null || int.tryParse(id) == null) {
+      throw StateError('No presentation is available for autosave.');
+    }
+    final task = _api
+        .createSlide(id, _requestFor(slide, slides.indexOf(slide)))
+        .then((created) {
+      slide['id'] = created.id;
     });
-    selectSlide(slides.length - 1);
+    slide['_createTask'] = task;
+    await task;
+  }
+
+  Future<void> _createSlide(Map<String, dynamic> slide) async {
+    final id = presentationId;
+    if (id == null || int.tryParse(id) == null) return;
+    saveStatus = 'Saving';
+    refresh();
+    try {
+      await _ensureCreated(slide);
+      slide.remove('_createTask');
+      final order = slides.indexOf(slide);
+      if (order >= 0 && slide['order'] != order) {
+        await _api.updateSlide(
+          id,
+          slide['id'] as int,
+          _requestFor(slide, order),
+        );
+        slide['order'] = order;
+      }
+      saveStatus = _saveTimer?.isActive == true
+          ? 'Unsaved changes'
+          : 'All changes saved';
+    } catch (_) {
+      slide.remove('_createTask');
+      saveStatus = 'Save failed';
+    }
+    refresh();
+  }
+
+  Future<void> _saveSlide(Map<String, dynamic> slide) async {
+    final id = presentationId;
+    if (id == null || int.tryParse(id) == null || !slides.contains(slide)) return;
+    saveStatus = 'Saving';
+    refresh();
+    try {
+      await _ensureCreated(slide);
+      if (!slides.contains(slide)) return;
+      final order = slides.indexOf(slide);
+      await _api.updateSlide(
+        id,
+        slide['id'] as int,
+        _requestFor(slide, order),
+      );
+      slide['order'] = order;
+      saveStatus = _saveTimer?.isActive == true
+          ? 'Unsaved changes'
+          : 'All changes saved';
+    } catch (_) {
+      saveStatus = 'Save failed';
+    }
+    refresh();
+  }
+
+  Future<void> removeSlide(int index) async {
+    if (slides.length <= 1) return;
+    _saveTimer?.cancel();
+    final slide = slides[index];
+    final removedCurrent = index == currentSlide;
+    slides.removeAt(index);
+    if (removedCurrent) {
+      currentSlide = index.clamp(0, slides.length - 1).toInt();
+      _restore(slides[currentSlide]);
+    } else if (index < currentSlide) {
+      currentSlide--;
+    }
+    refresh();
+
+    final id = presentationId;
+    if (id == null || int.tryParse(id) == null) return;
+    saveStatus = 'Saving';
+    refresh();
+    try {
+      await _ensureCreated(slide);
+      await _api.deleteSlide(id, slide['id'] as int);
+      await _saveSlideOrders();
+      saveStatus = 'All changes saved';
+    } catch (_) {
+      saveStatus = 'Save failed';
+    }
+    refresh();
   }
 
   void reorderSlides(int oldIndex, int newIndex) {
@@ -152,11 +352,36 @@ class SlideBuilderController extends _$SlideBuilderController {
       currentSlide++;
     }
     refresh();
+    unawaited(_saveSlideOrders());
+  }
+
+  Future<void> _saveSlideOrders() async {
+    if (int.tryParse(presentationId ?? '') == null) return;
+    saveStatus = 'Saving';
+    refresh();
+    try {
+      for (var i = 0; i < slides.length; i++) {
+        final slide = slides[i];
+        if (slide['id'] is int) {
+          final id = presentationId;
+          if (id == null) return;
+          await _api.updateSlide(id, slide['id'] as int, _requestFor(slide, i));
+          slide['order'] = i;
+        }
+      }
+      saveStatus = _saveTimer?.isActive == true
+          ? 'Unsaved changes'
+          : 'All changes saved';
+    } catch (_) {
+      saveStatus = 'Save failed';
+    }
+    refresh();
   }
 
   Map<String, dynamic> currentSnapshot() => _capture();
 
   void _dispose() {
+    _saveTimer?.cancel();
     question.dispose();
     for (final option in options) {
       option.dispose();

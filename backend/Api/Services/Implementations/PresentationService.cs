@@ -10,11 +10,13 @@ namespace API.Services.Implementations
 	public class PresentationService : IPresentationService
 	{
 		private readonly IPresentationRepository _repository;
+		private readonly ISlideRepository _slideRepository;
 		private readonly IMapper _mapper;
 
-		public PresentationService(IPresentationRepository repository, IMapper mapper)
+		public PresentationService(IPresentationRepository repository, ISlideRepository slideRepository, IMapper mapper)
 		{
 			_repository = repository;
+			_slideRepository = slideRepository;
 			_mapper = mapper;
 		}
 
@@ -80,5 +82,68 @@ namespace API.Services.Implementations
 			await _repository.SaveChangesAsync(cancellationToken);
 			return true;
 		}
+
+
+		public async Task<bool> CheckOwnershipAsync(int presentationId, int userId, bool isAdmin, CancellationToken cancellationToken = default)
+		{
+			if (isAdmin)
+				return true;
+
+			var presentation = await _repository.GetByIdAsync(presentationId, cancellationToken);
+			if (presentation == null)
+				return false;
+
+			return presentation.OwnerId == userId;
+		}
+
+
+		public async Task<List<SlideResponseDTO>> GetSlidesAsync(int presentationId, CancellationToken cancellationToken = default)
+		{
+			var slides = await _slideRepository.GetSlidesAsync(presentationId, cancellationToken);
+
+			return _mapper.Map<List<SlideResponseDTO>>(slides);
+		}
+
+		public async Task<SlideResponseDTO> AddSlideAsync(int presentationId, SlideRequestDTO request)
+		{
+			var slide = _mapper.Map<Slide>(request);
+			slide.PresentationId = presentationId;
+
+			await _slideRepository.AddAsync(slide);
+			await _slideRepository.SaveChangesAsync();
+
+			return _mapper.Map<SlideResponseDTO>(slide);
+		}
+
+		public async Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, SlideRequestDTO request, CancellationToken cancellationToken = default)
+		{
+			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == request.Id, cancellationToken);
+			if (slide == null)
+			{
+				throw new KeyNotFoundException("Slide not found");
+			}
+
+			_mapper.Map(request, slide);
+			_slideRepository.Update(slide);
+			await _slideRepository.SaveChangesAsync(cancellationToken);
+
+			return _mapper.Map<SlideResponseDTO>(slide);
+		}
+
+
+		public async Task<SlideResponseDTO> DeleteSlideAsync(int presentationId, int slideId, CancellationToken cancellationToken = default)
+		{
+			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == slideId, cancellationToken);
+			if (slide == null)
+			{
+				throw new KeyNotFoundException("Slide not found");
+			}
+
+			_slideRepository.Delete(slide);
+			await _slideRepository.SaveChangesAsync(cancellationToken);
+
+			return _mapper.Map<SlideResponseDTO>(slide);
+		}
+
 	}
 }

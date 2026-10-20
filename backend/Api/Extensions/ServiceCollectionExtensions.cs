@@ -23,6 +23,7 @@ namespace API.Extensions
              services.AddScoped<IUserRepository, UserRepository>();
 			 services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 			 services.AddScoped<IPresentationRepository, PresentationRepository>();
+			 services.AddScoped<ISlideRepository, SlideRepository>();
 
             // Business services
              services.AddScoped<IUserService, UserService>();

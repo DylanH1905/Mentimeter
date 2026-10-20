@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentimeter/features/presentation/presentation/providers/slide_builder_provider.dart';
@@ -24,7 +26,9 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(slideBuilderControllerProvider.notifier).reset();
+        unawaited(ref
+            .read(slideBuilderControllerProvider.notifier)
+            .initialize(widget.presentationId));
       }
     });
   }
@@ -49,10 +53,10 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
           children: [
             SlideBuilderTopBar(
               presentationName: widget.presentationName ?? 'Untitled presentation',
+              saveStatus: builder.saveStatus,
               onDone: () {
                 builder.storeCurrentSlide();
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text('${builder.slides.length} slides saved.')));
+                unawaited(builder.saveCurrentSlide());
               },
             ),
             Expanded(

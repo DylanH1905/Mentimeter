@@ -4,10 +4,12 @@ class SlideBuilderTopBar extends StatelessWidget {
   const SlideBuilderTopBar({
     super.key,
     required this.presentationName,
+    required this.saveStatus,
     required this.onDone,
   });
 
   final String presentationName;
+  final String saveStatus;
   final VoidCallback onDone;
 
   @override
@@ -37,10 +39,17 @@ class SlideBuilderTopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Icon(Icons.cloud_done_outlined,
-              size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          Icon(
+            saveStatus == 'All changes saved'
+                ? Icons.cloud_done_outlined
+                : saveStatus == 'Save failed' || saveStatus == 'Load failed'
+                    ? Icons.cloud_off_outlined
+                    : Icons.cloud_upload_outlined,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 7),
-          Text('All changes saved',
+          Text(saveStatus,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
           const SizedBox(width: 16),
           FilledButton(

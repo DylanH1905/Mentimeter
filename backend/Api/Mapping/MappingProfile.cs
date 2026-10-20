@@ -14,6 +14,7 @@ namespace API.Mapping
 		{
 			UserMappings();
 			PresentationMappings();
+			SlideMappings();
 		}
 
 		private void UserMappings()
@@ -34,6 +35,12 @@ namespace API.Mapping
 				.ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Name));
 			CreateMap<UpdatePresentationRequestDTO, Presentation>()
 				.ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Name));
+		}
+
+		private void SlideMappings()
+		{
+			CreateMap<Slide, SlideResponseDTO>();
+			CreateMap<SlideRequestDTO, Slide>();
 		}
 	}
 }

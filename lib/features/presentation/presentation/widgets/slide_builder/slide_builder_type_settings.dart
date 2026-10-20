@@ -19,25 +19,25 @@ class SlideBuilderTypeSettings extends ConsumerWidget {
       SlideType.multipleChoice => MultipleChoiceQuestionWidget(
           options: builder.options,
           allowMultiple: builder.allowMultiple,
-          onChanged: builder.refresh,
+          onChanged: builder.edit,
           onAllowMultipleChanged: (value) {
             builder.allowMultiple = value;
-            builder.refresh();
+            builder.edit();
           },
           onAddOption: () {
             builder.options.add(TextEditingController());
-            builder.refresh();
+            builder.edit();
           },
           onRemoveOption: (index) {
             builder.options.removeAt(index).dispose();
-            builder.refresh();
+            builder.edit();
           },
         ),
       SlideType.wordCloud => WordCloudQuestionWidget(
           maxResponses: builder.maxWordResponses,
           onMaxResponsesChanged: (value) {
             builder.maxWordResponses = value ?? 3;
-            builder.refresh();
+            builder.edit();
           },
         ),
       SlideType.scale => RatingScaleQuestionWidget(
@@ -48,27 +48,27 @@ class SlideBuilderTypeSettings extends ConsumerWidget {
           onMinimumChanged: (value) {
             builder.scaleMin = value;
             if (builder.scaleMax <= value) builder.scaleMax = value + 1;
-            builder.refresh();
+            builder.edit();
           },
           onMaximumChanged: (value) {
             builder.scaleMax = value;
             if (builder.scaleMin >= value) builder.scaleMin = value - 1;
-            builder.refresh();
+            builder.edit();
           },
           onStyleChanged: (value) {
             builder.scaleStyle = value ?? 'Numbers';
-            builder.refresh();
+            builder.edit();
           },
           onShowLabelsChanged: (value) {
             builder.showLabels = value;
-            builder.refresh();
+            builder.edit();
           },
         ),
       SlideType.openEnded => OpenEndedQuestionWidget(
           answerLength: builder.answerLength,
           onAnswerLengthChanged: (value) {
             builder.answerLength = value ?? builder.answerLength;
-            builder.refresh();
+            builder.edit();
           },
         ),
     };

@@ -47,7 +47,7 @@ class SlideBuilderEditor extends ConsumerWidget {
                   selectedType: builder.type,
                   onTypeChanged: (type) {
                     builder.type = type;
-                    builder.refresh();
+                    builder.edit();
                   },
                 ),
                 const SizedBox(height: 20),
@@ -57,7 +57,7 @@ class SlideBuilderEditor extends ConsumerWidget {
                   controller: builder.question,
                   maxLines: 3,
                   minLines: 2,
-                  onChanged: (_) => builder.refresh(),
+                  onChanged: (_) => builder.edit(),
                   decoration: slideBuilderInputDecoration(
                       context, 'Ask your audience a question'),
                 ),
@@ -74,7 +74,7 @@ class SlideBuilderEditor extends ConsumerWidget {
             value: builder.showResults,
             onChanged: (value) {
               builder.showResults = value;
-              builder.refresh();
+              builder.edit();
             },
           ),
         ),

@@ -20,5 +20,15 @@ namespace API.Services.Interfaces
 		Task<bool> UpdateAsync(int id, UpdatePresentationRequestDTO request, CancellationToken cancellationToken = default);
 
 		Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+		Task<bool> CheckOwnershipAsync(int presentationId, int userId, bool isAdmin, CancellationToken cancellationToken = default);
+
+		Task<List<SlideResponseDTO>> GetSlidesAsync(int presentationId, CancellationToken cancellationToken = default);
+
+		Task<SlideResponseDTO> AddSlideAsync(int presentationId, SlideRequestDTO request);
+
+		Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, SlideRequestDTO request, CancellationToken cancellationToken = default);
+
+		Task<SlideResponseDTO> DeleteSlideAsync(int presentationId, int slideId, CancellationToken cancellationToken = default);
 	}
 }
