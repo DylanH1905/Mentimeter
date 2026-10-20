@@ -1,4 +1,5 @@
-import '../entities/auth_entity.dart';
+
+import 'package:mentimeter/features/authentication/domain/entities/auth_entity.dart';
 
 abstract interface class AuthRepository {
   Future<AuthEntity> login(String email, String password);

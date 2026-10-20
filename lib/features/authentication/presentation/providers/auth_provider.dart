@@ -26,7 +26,7 @@ class AuthController extends _$AuthController {
         return;
       }
 
-      final profile = await ProfileApi().get();
+      final profile = await ProfileApi().me();
 
         // Kiểm tra token vẫn còn hạn sau khi gọi API.
       if (!expiresAt.isAfter(DateTime.now().toUtc())) {

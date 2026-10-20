@@ -1,10 +1,11 @@
-import 'package:mentimeter/core/network/api_client.dart';
+import 'package:mentimeter/core/network/base_api.dart';
 
 import '../models/presentation_model.dart';
 
-class PresentationApi {
+class PresentationApi extends BaseApi {
+
   Future<List<PresentationModel>> fetchPresentations() async {
-    final response = await ApiClient().get('/presentations');
+    final response = await get('/presentations');
     final payload = response is Map<String, dynamic>
         ? response['data'] ?? response['presentations']
         : response;
@@ -21,7 +22,7 @@ class PresentationApi {
     String name,
     String description,
   ) async {
-    final response = await ApiClient().post(
+    final response = await post(
       '/presentations',
       body: {'name': name, 'description': description},
     );

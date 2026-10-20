@@ -1,12 +1,9 @@
-import '../models/auth_model.dart';
+import 'package:mentimeter/core/network/base_api.dart';
+import 'package:mentimeter/features/authentication/data/models/auth_model.dart';
 
-import 'package:mentimeter/core/network/api_client.dart';
-
-class AuthApi {
+class AuthApi extends BaseApi {
   Future<AuthModel> login(String email, String password) async {
-    ApiClient apiClient = ApiClient();
-
-    final response = await apiClient.post(
+    final response = await post(
       '/auth/login',
       body: {'email': email, 'password': password},
     );
@@ -20,9 +17,7 @@ class AuthApi {
     String confirmPassword,
     String displayName,
   ) async {
-    ApiClient apiClient = ApiClient();
-
-    final response = await apiClient.post(
+    final response = await post(
       '/auth/register',
       body: {
         'name': displayName,
@@ -36,9 +31,7 @@ class AuthApi {
   }
 
   Future<void> forgotPassword(String email) async {
-    ApiClient apiClient = ApiClient();
-
-    final response = await apiClient.post(
+    final response = await post(
       '/auth/forgot-password',
       body: {'email': email},
     );
@@ -52,9 +45,8 @@ class AuthApi {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    ApiClient apiClient = ApiClient();
 
-    final response = await apiClient.post(
+    final response = await post(
       '/auth/reset-password',
       body: {
         'email': email,

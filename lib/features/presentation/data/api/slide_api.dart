@@ -1,12 +1,12 @@
 import 'package:mentimeter/core/network/api_client.dart';
+import 'package:mentimeter/core/network/base_api.dart';
 
 import '../models/slide_model.dart';
 
-class SlideApi {
-  final ApiClient _client = ApiClient();
+class SlideApi extends BaseApi {
 
   Future<List<SlideModel>> fetchSlides(String presentationId) async {
-    final response = await _client.get('/presentations/$presentationId/slides');
+    final response = await get('/presentations/$presentationId/slides');
     if (response is! List) {
       throw const FormatException('Unexpected slides response.');
     }
@@ -20,7 +20,7 @@ class SlideApi {
     String presentationId,
     Map<String, dynamic> payload,
   ) async {
-    final response = await _client.post(
+    final response = await post(
       '/presentations/$presentationId/slides',
       body: payload,
     );
@@ -35,7 +35,7 @@ class SlideApi {
     int slideId,
     Map<String, dynamic> payload,
   ) async {
-    final response = await _client.put(
+    final response = await put(
       '/presentations/$presentationId/slides/$slideId',
       body: payload,
     );
@@ -46,6 +46,6 @@ class SlideApi {
   }
 
   Future<void> deleteSlide(String presentationId, int slideId) async {
-    await _client.delete('/presentations/$presentationId/slides/$slideId');
+    await delete('/presentations/$presentationId/slides/$slideId');
   }
 }

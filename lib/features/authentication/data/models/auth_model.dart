@@ -1,4 +1,4 @@
-import '../../domain/entities/auth_entity.dart';
+import 'package:mentimeter/features/authentication/domain/entities/auth_entity.dart';
 
 class AuthModel extends AuthEntity {
 

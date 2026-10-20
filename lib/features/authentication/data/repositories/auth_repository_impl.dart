@@ -1,6 +1,7 @@
-import '../../domain/entities/auth_entity.dart';
-import '../../domain/repositories/auth_repository.dart';
-import '../api/auth_api.dart';
+
+import 'package:mentimeter/features/authentication/data/api/auth_api.dart';
+import 'package:mentimeter/features/authentication/domain/entities/auth_entity.dart';
+import 'package:mentimeter/features/authentication/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this.api);
