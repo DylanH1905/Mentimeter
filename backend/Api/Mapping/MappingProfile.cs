@@ -15,6 +15,7 @@ namespace API.Mapping
 			UserMappings();
 			PresentationMappings();
 			SlideMappings();
+			LiveSessionMappings();
 		}
 
 		private void UserMappings()
@@ -30,7 +31,10 @@ namespace API.Mapping
 			CreateMap<Presentation, PresentationResponseDTO>()
 				.ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Title))
 				.ForMember(dest => dest.OwnerId, opt => opt.MapFrom(src => src.OwnerId))
-				.ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner == null ? string.Empty : src.Owner.Name));
+				.ForMember(dest => dest.OwnerName, opt => opt.MapFrom(src => src.Owner == null ? string.Empty : src.Owner.Name))
+				.ForMember(dest => dest.HasActiveSession, opt => opt.MapFrom(src => src.Sessions.Any(session => session.EndedAt == null)))
+				.ForMember(dest => dest.ActiveSessionId, opt => opt.MapFrom(src => src.Sessions.Where(session => session.EndedAt == null).Select(session => (int?)session.Id).FirstOrDefault()))
+				.ForMember(dest => dest.ActiveSessionPin, opt => opt.MapFrom(src => src.Sessions.Where(session => session.EndedAt == null).Select(session => session.Pin).FirstOrDefault()));
 			CreateMap<CreatePresentationRequestDTO, Presentation>()
 				.ForMember(dest => dest.Title, opt => opt.MapFrom(src => src.Name));
 			CreateMap<UpdatePresentationRequestDTO, Presentation>()
@@ -41,6 +45,11 @@ namespace API.Mapping
 		{
 			CreateMap<Slide, SlideResponseDTO>();
 			CreateMap<SlideRequestDTO, Slide>();
+		}
+
+		private void LiveSessionMappings()
+		{
+			CreateMap<LiveSession, LiveSessionDTO>();
 		}
 	}
 }

@@ -34,6 +34,7 @@ namespace API.Controllers
 			var userId = _contextService.UserId;
 			var presentations = await _presentationService.SearchAsync(
 				presentation => presentation.OwnerId == userId,
+				query => query.Include(presentation => presentation.Sessions),
 				cancellationToken: cancellationToken);
 
 			return Ok(presentations);
@@ -47,6 +48,7 @@ namespace API.Controllers
 			var userId = _contextService.UserId;
 			var matches = await _presentationService.SearchAsync(
 				presentation => presentation.Id == id && presentation.OwnerId == userId,
+				query => query.Include(presentation => presentation.Sessions),
 				cancellationToken: cancellationToken);
 			var presentation = matches.FirstOrDefault();
 
@@ -122,6 +124,9 @@ namespace API.Controllers
 		{
 			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
 
+			var activeSession = await _liveSessionService.GetSessionByPresentationIdAsync(id, cancellationToken);
+			if (activeSession != null) return Ok(activeSession);
+
 			var presentation = await _presentationService.GetByIdAsync(id, (query) => query.Include(p => p.Slides), cancellationToken);
 
 			if (presentation == null) return NotFound();
@@ -129,6 +134,19 @@ namespace API.Controllers
 			var session = await _liveSessionService.StartSessionAsync(presentation, cancellationToken);
 
 			return Ok(session);
+		}
+
+		[HttpDelete("{id:int}/sessions/{sessionId:int}")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> StopSession(int id, int sessionId, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+
+			var activeSession = await _liveSessionService.GetSessionByPresentationIdAsync(id, cancellationToken);
+			if (activeSession == null || activeSession.Id != sessionId) return NotFound();
+
+			await _liveSessionService.EndSessionAsync(sessionId, cancellationToken);
+			return NoContent();
 		}
 
 		private async Task<bool> OwnsPresentation(int id, CancellationToken cancellationToken)

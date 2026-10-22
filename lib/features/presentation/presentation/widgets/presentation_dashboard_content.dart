@@ -11,6 +11,9 @@ import 'presentation_dashboard_item.dart';
 import 'presentation_dashboard_sidebar.dart';
 import 'presentation_dashboard_top_bar.dart';
 import 'quick_create_presentation_dialog.dart';
+import '../../../host_controller/data/api/live_api.dart';
+import '../../../host_controller/data/repositories/live_repository_impl.dart';
+import '../../../host_controller/domain/entities/live_entity.dart';
 
 class PresentationDashboardContent extends ConsumerStatefulWidget {
   const PresentationDashboardContent({super.key});
@@ -142,6 +145,7 @@ class _PresentationDashboardContentState
                                       ),
                                       onActions: (_) =>
                                           _showNotReady('Presentation actions'),
+                                      onStart: _startSession,
                                     ),
                                 ],
                               ),
@@ -186,10 +190,12 @@ class _PresentationDashboardContentState
           description: presentations[index].description,
           folder: 'All presentations',
           category: 'Presentation',
-          tags: const [],
+          tags: presentations[index].hasActiveSession ? const ['LIVE'] : const [],
           edited: _editedLabel(presentations[index]),
           icon: icons[index % icons.length],
           tint: tints[index % tints.length],
+          hasActiveSession: presentations[index].hasActiveSession,
+          activeSessionId: presentations[index].activeSessionId,
         ),
     ];
   }
@@ -284,6 +290,48 @@ class _PresentationDashboardContentState
     if (created == true && mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Presentation created.')));
+    }
+  }
+
+  Future<void> _startSession(PresentationDashboardItem item) async {
+    try {
+      final liveRepository = LiveRepositoryImpl(LiveApi());
+      final LiveEntity session;
+      if (item.hasActiveSession && item.activeSessionId != null) {
+        await liveRepository.endSession(item.id, item.activeSessionId!);
+        if (!mounted) return;
+        await ref.read(presentationListControllerProvider.notifier).load();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Session stopped.')),
+        );
+        return;
+      }
+
+      session = await liveRepository.startSession(item.id);
+      if (!mounted) return;
+      await ref.read(presentationListControllerProvider.notifier).load();
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Session started'),
+          content: Text(
+            session.pin == null || session.pin!.isEmpty
+                ? '“${item.title}” is now live.'
+                : '“${item.title}” is now live. Participants can join with PIN ${session.pin}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start session: $error')),
+      );
     }
   }
 

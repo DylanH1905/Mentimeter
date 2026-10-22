@@ -10,7 +10,7 @@ class LiveApi extends BaseApi {
     return LiveModel.fromJson(response);
   }
 
-  Future<void> endSession(String id) async {
-    throw UnimplementedError();
+  Future<void> endSession(String presentationId, String sessionId) async {
+    await delete('/presentations/$presentationId/sessions/$sessionId');
   }
 }

@@ -10,12 +10,14 @@ class PresentationDashboardGrid extends StatelessWidget {
     required this.columns,
     required this.onOpen,
     required this.onActions,
+    required this.onStart,
   });
 
   final List<PresentationDashboardItem> items;
   final int columns;
   final ValueChanged<PresentationDashboardItem> onOpen;
   final ValueChanged<PresentationDashboardItem> onActions;
+  final ValueChanged<PresentationDashboardItem> onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +69,7 @@ class PresentationDashboardGrid extends StatelessWidget {
                   item: item,
                   onTap: () => onOpen(item),
                   onActions: () => onActions(item),
+                  onStart: () => onStart(item),
                 ),
               ),
           ],
@@ -81,11 +84,13 @@ class _PresentationCard extends StatelessWidget {
     required this.item,
     required this.onTap,
     required this.onActions,
+    required this.onStart,
   });
 
   final PresentationDashboardItem item;
   final VoidCallback onTap;
   final VoidCallback onActions;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -153,6 +158,21 @@ class _PresentationCard extends StatelessWidget {
                           ),
                         ),
                     ],
+                  ),
+                  const SizedBox(height: 13),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: onStart,
+                      icon: Icon(
+                        item.hasActiveSession ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                        size: 18,
+                      ),
+                      label: Text(item.hasActiveSession ? 'Stop session' : 'Start session'),
+                      style: item.hasActiveSession
+                          ? FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error)
+                          : null,
+                    ),
                   ),
                   const SizedBox(height: 13),
                   Row(

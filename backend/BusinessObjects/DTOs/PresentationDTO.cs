@@ -14,6 +14,9 @@ namespace BusinessObjects.DTOs.Presentations
 		public DateTime CreatedAt { get; set; }
 
 		public DateTime? UpdatedAt { get; set; }
+		public bool HasActiveSession { get; set; }
+		public int? ActiveSessionId { get; set; }
+		public string? ActiveSessionPin { get; set; }
 
 		public List<SlideResponseDTO> Slides { get; set; } = new List<SlideResponseDTO>();
 	}

@@ -45,6 +45,7 @@ namespace Api.Services.Implementations
 			};
 
 			await _liveSessionRepository.AddAsync(session, cancellationToken);
+			await _liveSessionRepository.SaveChangesAsync(cancellationToken);
 			
 			return _mapper.Map<LiveSessionDTO>(session);
 		}
@@ -76,7 +77,7 @@ namespace Api.Services.Implementations
 			}
 
 			session.EndedAt = DateTime.UtcNow;
-			
+			_liveSessionRepository.Update(session);
 			await _liveSessionRepository.SaveChangesAsync(cancellationToken);
 		}
 	}

@@ -18,6 +18,14 @@ class PresentationApi extends BaseApi {
         .toList();
   }
 
+  Future<PresentationModel> fetchPresentation(String id) async {
+    final response = await get('/presentations/$id');
+    if (response is! Map<String, dynamic>) {
+      throw const FormatException('Unexpected presentation response.');
+    }
+    return PresentationModel.fromJson(response);
+  }
+
   Future<PresentationModel> createPresentation(
     String name,
     String description,

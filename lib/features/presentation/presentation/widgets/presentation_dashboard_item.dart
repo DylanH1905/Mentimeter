@@ -11,6 +11,8 @@ class PresentationDashboardItem {
     required this.edited,
     required this.icon,
     required this.tint,
+    this.hasActiveSession = false,
+    this.activeSessionId,
   });
 
   final String id;
@@ -22,4 +24,6 @@ class PresentationDashboardItem {
   final String edited;
   final IconData icon;
   final Color tint;
+  final bool hasActiveSession;
+  final String? activeSessionId;
 }

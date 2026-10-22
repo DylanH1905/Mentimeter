@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentimeter/features/presentation/presentation/providers/slide_builder_provider.dart';
 
+import '../../../host_controller/data/api/live_api.dart';
+import '../../../host_controller/data/repositories/live_repository_impl.dart';
+import '../../data/api/presentation_api.dart';
+
 import '../widgets/slide_builder/slide_builder_editor.dart';
 import '../widgets/slide_builder/slide_builder_preview_panel.dart';
 import '../widgets/slide_builder/slide_builder_top_bar.dart';
@@ -20,6 +24,8 @@ class SlideBuilderPage extends ConsumerStatefulWidget {
 
 class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
   bool _showMobilePreview = false;
+  bool _startingSession = false;
+  String? _activeSessionId;
 
   @override
   void initState() {
@@ -29,6 +35,7 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
         unawaited(ref
             .read(slideBuilderControllerProvider.notifier)
             .initialize(widget.presentationId));
+        unawaited(_loadSessionState());
       }
     });
   }
@@ -39,6 +46,45 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     final builder = ref.read(slideBuilderControllerProvider.notifier);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+            ),
+          ),
+          child: SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: _startingSession || widget.presentationId == null
+                  ? null
+                  : _startSession,
+              icon: _startingSession
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(_activeSessionId == null
+                      ? Icons.play_arrow_rounded
+                      : Icons.stop_rounded),
+              label: Text(
+                _startingSession
+                    ? 'Please wait…'
+                    : (_activeSessionId == null ? 'Start session' : 'Stop session'),
+              ),
+              style: _activeSessionId == null
+                  ? null
+                  : FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                    ),
+            ),
+          ),
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: builder.saveStatus == 'Loading slides'
             ? null
@@ -107,6 +153,70 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _startSession() async {
+    final presentationId = widget.presentationId;
+    if (presentationId == null || _startingSession) return;
+
+    setState(() => _startingSession = true);
+    try {
+      final liveRepository = LiveRepositoryImpl(LiveApi());
+      if (_activeSessionId != null) {
+        await liveRepository.endSession(presentationId, _activeSessionId!);
+        if (!mounted) return;
+        _activeSessionId = null;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Session stopped.')),
+        );
+        return;
+      }
+
+      final builder = ref.read(slideBuilderControllerProvider.notifier);
+      builder.storeCurrentSlide();
+      await builder.saveCurrentSlide();
+      final session = await liveRepository.startSession(presentationId);
+      if (!mounted) return;
+      setState(() => _activeSessionId = session.id);
+
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Session started'),
+          content: Text(
+            session.pin == null || session.pin!.isEmpty
+                ? '“${widget.presentationName ?? 'Your presentation'}” is now live.'
+                : 'Your presentation is live. Participants can join with PIN ${session.pin}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start session: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _startingSession = false);
+    }
+  }
+
+  Future<void> _loadSessionState() async {
+    final presentationId = widget.presentationId;
+    if (presentationId == null) return;
+    try {
+      final presentation = await PresentationApi().fetchPresentation(presentationId);
+      if (mounted && presentation.hasActiveSession) {
+        setState(() => _activeSessionId = presentation.activeSessionId);
+      }
+    } catch (_) {
+      // Session status is supplemental; the slide editor remains usable if it fails.
+    }
   }
 
   Widget _mobileModeSwitch(BuildContext context) => Container(

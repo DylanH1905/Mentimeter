@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using BusinessObjects.Enums;
 
 namespace BusinessObjects.Models
 {
@@ -18,7 +19,7 @@ namespace BusinessObjects.Models
         public string Pin { get; set; } = string.Empty;
 
         [Required, MaxLength(20)]
-        public string Status { get; set; } = "waiting";
+        public LiveSessionStatus Status { get; set; } = LiveSessionStatus.Active;
 
         public int? CurrentSlideId { get; set; }
         public bool IsAcceptingAnswers { get; set; } = true;
