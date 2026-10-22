@@ -14,6 +14,8 @@ namespace BusinessObjects.DTOs.Presentations
 		public DateTime CreatedAt { get; set; }
 
 		public DateTime? UpdatedAt { get; set; }
+
+		public List<SlideResponseDTO> Slides { get; set; } = new List<SlideResponseDTO>();
 	}
 
 	public class CreatePresentationRequestDTO

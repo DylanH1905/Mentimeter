@@ -1,14 +1,14 @@
-﻿using BusinessObjects.Models;
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
+using BusinessObjects.Models;
 
 namespace API.Repositories.Interfaces
 {
     public interface IRepository<T>
     {
-        Task<List<T>> GetAllAsync(CancellationToken cancellationToken = default);
-        Task<T?> GetFirstAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default);
+        Task<List<T>> GetAllAsync(Func<IQueryable<T>, IQueryable<T>>? include = null, CancellationToken cancellationToken = default);
+        Task<T?> GetFirstAsync(Expression<Func<T, bool>> predicate, Func<IQueryable<T>, IQueryable<T>>? include = null, CancellationToken cancellationToken = default);
 
-        Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+        Task<T?> GetByIdAsync(int id, Func<IQueryable<T>, IQueryable<T>>? include = null, CancellationToken cancellationToken = default);
 
         Task AddAsync(T item, CancellationToken cancellationToken = default);
 

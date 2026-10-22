@@ -5,6 +5,8 @@ using BusinessObjects.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace API.Controllers
 {
@@ -14,12 +16,15 @@ namespace API.Controllers
 	{
 		private readonly IPresentationService _presentationService;
 		private readonly IContextService _contextService;
+		private readonly ILiveSessionService _liveSessionService;
 		public PresentationController(
 			IPresentationService presentationService,
-			IContextService contextService)
+			IContextService contextService,
+			ILiveSessionService liveSessionService)
 		{
 			_presentationService = presentationService;
 			_contextService = contextService;
+			_liveSessionService = liveSessionService;
 		}
 
 		[HttpGet]
@@ -29,7 +34,7 @@ namespace API.Controllers
 			var userId = _contextService.UserId;
 			var presentations = await _presentationService.SearchAsync(
 				presentation => presentation.OwnerId == userId,
-				cancellationToken);
+				cancellationToken: cancellationToken);
 
 			return Ok(presentations);
 		}
@@ -42,7 +47,7 @@ namespace API.Controllers
 			var userId = _contextService.UserId;
 			var matches = await _presentationService.SearchAsync(
 				presentation => presentation.Id == id && presentation.OwnerId == userId,
-				cancellationToken);
+				cancellationToken: cancellationToken);
 			var presentation = matches.FirstOrDefault();
 
 			if (presentation == null)
@@ -109,6 +114,21 @@ namespace API.Controllers
 			var slide = await _presentationService.DeleteSlideAsync(id, slideId, cancellationToken);
 
 			return Ok(slide);
+		}
+
+		[HttpPost("{id:int}/sessions")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> StartSession(int id, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+
+			var presentation = await _presentationService.GetByIdAsync(id, (query) => query.Include(p => p.Slides), cancellationToken);
+
+			if (presentation == null) return NotFound();
+
+			var session = await _liveSessionService.StartSessionAsync(presentation, cancellationToken);
+
+			return Ok(session);
 		}
 
 		private async Task<bool> OwnsPresentation(int id, CancellationToken cancellationToken)

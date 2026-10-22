@@ -25,22 +25,24 @@ namespace API.Repositories.Implementations
             _context.Users.Remove(user);
         }
 
-        public async Task<List<User>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<User>> GetAllAsync(Func<IQueryable<User>, IQueryable<User>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Users
-                .AsNoTracking()
-                .ToListAsync(cancellationToken);
+            IQueryable<User> query = _context.Users.AsNoTracking();
+            if (include != null) query = include(query);
+            return await query.ToListAsync(cancellationToken);
         }
-        public async Task<User?> GetFirstAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
+        public async Task<User?> GetFirstAsync(Expression<Func<User, bool>> predicate, Func<IQueryable<User>, IQueryable<User>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Users
-                .AsNoTracking()
-                .FirstOrDefaultAsync(predicate, cancellationToken);
+            IQueryable<User> query = _context.Users.AsNoTracking();
+            if (include != null) query = include(query);
+            return await query.FirstOrDefaultAsync(predicate, cancellationToken);
         }
 
-        public async Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<User?> GetByIdAsync(int id, Func<IQueryable<User>, IQueryable<User>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Users.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+            IQueryable<User> query = _context.Users;
+            if (include != null) query = include(query);
+            return await query.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
         public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

@@ -64,7 +64,7 @@ namespace API.Services.Implementations
 
 		public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
 		{
-			var user = await _repository.GetByIdAsync(id, cancellationToken);
+			var user = await _repository.GetByIdAsync(id, cancellationToken: cancellationToken);
 
 			if (user is null)
 			{
@@ -80,20 +80,20 @@ namespace API.Services.Implementations
 
 		public async Task<List<UserResponseDTO>> GetAllAsync(CancellationToken cancellationToken = default)
 		{
-			var users = await _repository.GetAllAsync(cancellationToken);
+			var users = await _repository.GetAllAsync(cancellationToken: cancellationToken);
 
 			return _mapper.Map<List<UserResponseDTO>>(users);
 		}
 		public async Task<UserResponseDTO> GetFirstAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
 		{
-			var user = await _repository.GetFirstAsync(predicate, cancellationToken);
+			var user = await _repository.GetFirstAsync(predicate, cancellationToken: cancellationToken);
 
 			return _mapper.Map<UserResponseDTO>(user);
 		}
 
 		public async Task<UserResponseDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
 		{
-			var user = await _repository.GetByIdAsync(id, cancellationToken);
+			var user = await _repository.GetByIdAsync(id, cancellationToken: cancellationToken);
 
 			return user is null
 				? null
@@ -102,7 +102,7 @@ namespace API.Services.Implementations
 
 		public async Task<bool> UpdateAsync(int id, UpdateUserRequestDTO request, CancellationToken cancellationToken = default)
 		{
-			var user = await _repository.GetByIdAsync(id, cancellationToken);
+			var user = await _repository.GetByIdAsync(id, cancellationToken: cancellationToken);
 
 			if (user is null)
 			{
@@ -120,7 +120,7 @@ namespace API.Services.Implementations
 
 		public async Task<UserResponseDTO?> UpdateProfileAsync(int id, UpdateProfileRequestDTO request, CancellationToken cancellationToken = default)
 		{
-			var user = await _repository.GetByIdAsync(id, cancellationToken);
+			var user = await _repository.GetByIdAsync(id, cancellationToken: cancellationToken);
 			if (user is null) return null;
 			user.Name = request.Name.Trim();
 			user.Avatar = request.Avatar;
@@ -131,7 +131,7 @@ namespace API.Services.Implementations
 
 		public async Task<UserResponseDTO?> AuthenticateAsync(LoginRequestDTO request, CancellationToken cancellationToken = default)
 		{
-			var user = await _repository.GetFirstAsync(x => x.Email == request.Email.Trim(), cancellationToken);
+			var user = await _repository.GetFirstAsync(x => x.Email == request.Email.Trim(), cancellationToken: cancellationToken);
 
 			if (user == null)
 				return null;
@@ -160,7 +160,7 @@ namespace API.Services.Implementations
 		{
 			email = email.Trim();
 
-			var user = await _repository.GetFirstAsync(u => u.Email == email, cancellationToken);
+			var user = await _repository.GetFirstAsync(u => u.Email == email, cancellationToken: cancellationToken);
 
 			if (user == null)
 				return;

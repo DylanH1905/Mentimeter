@@ -9,7 +9,7 @@ class LiveModel extends LiveEntity {
 
   factory LiveModel.fromJson(Map<String, dynamic> json) {
     return LiveModel(
-      id: json['id'] as String,
+      id: json['id'].toString(),
       title: json['title'] as String,
       isActive: json['isActive'] as bool? ?? false,
     );

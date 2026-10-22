@@ -5,6 +5,7 @@ using AutoMapper;
 using BusinessObjects.DTOs.Presentations;
 using BusinessObjects.Models;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace API.Services.Implementations
 {
@@ -21,29 +22,29 @@ namespace API.Services.Implementations
 			_mapper = mapper;
 		}
 
-		public async Task<List<PresentationResponseDTO>> GetAllAsync(CancellationToken cancellationToken = default)
+		public async Task<List<PresentationResponseDTO>> GetAllAsync(Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
 		{
-			var presentations = await _repository.GetAllAsync(cancellationToken);
+			var presentations = await _repository.GetAllAsync(include, cancellationToken);
 
 			return _mapper.Map<List<PresentationResponseDTO>>(presentations);
 		}
 
-		public async Task<List<PresentationResponseDTO>> SearchAsync(Expression<Func<Presentation, bool>> predicate, CancellationToken cancellationToken = default)
+		public async Task<List<PresentationResponseDTO>> SearchAsync(Expression<Func<Presentation, bool>> predicate, Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
 		{
-			var presentations = await _repository.SearchAsync(predicate, cancellationToken);
+			var presentations = await _repository.SearchAsync(predicate, include, cancellationToken);
 
 			return _mapper.Map<List<PresentationResponseDTO>>(presentations);
 		}
 
-		public async Task<PresentationResponseDTO> GetFirstAsync(Expression<Func<Presentation, bool>> predicate, CancellationToken cancellationToken = default)
+		public async Task<PresentationResponseDTO> GetFirstAsync(Expression<Func<Presentation, bool>> predicate, Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
 		{
-			var presentation = await _repository.GetFirstAsync(predicate, cancellationToken);
+			var presentation = await _repository.GetFirstAsync(predicate, include, cancellationToken);
 			return _mapper.Map<PresentationResponseDTO>(presentation);
 		}
 
-		public async Task<PresentationResponseDTO?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+		public async Task<PresentationResponseDTO?> GetByIdAsync(int id, Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
 		{
-			var presentation = await _repository.GetByIdAsync(id, cancellationToken);
+			var presentation = await _repository.GetByIdAsync(id, include, cancellationToken);
 			return presentation == null ? null : _mapper.Map<PresentationResponseDTO>(presentation);
 		}
 
@@ -84,7 +85,7 @@ namespace API.Services.Implementations
 
 		public async Task<bool> UpdateAsync(int id, UpdatePresentationRequestDTO request, CancellationToken cancellationToken = default)
 		{
-			var presentation = await _repository.GetByIdAsync(id, cancellationToken);
+			var presentation = await _repository.GetByIdAsync(id, cancellationToken: cancellationToken);
 			if (presentation == null)
 			{
 				return false;
@@ -97,7 +98,7 @@ namespace API.Services.Implementations
 
 		public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
 		{
-			var presentation = await _repository.GetByIdAsync(id, cancellationToken);
+			var presentation = await _repository.GetByIdAsync(id, cancellationToken: cancellationToken);
 			if (presentation == null)
 			{
 				return false;
@@ -113,7 +114,7 @@ namespace API.Services.Implementations
 			if (isAdmin)
 				return true;
 
-			var presentation = await _repository.GetByIdAsync(presentationId, cancellationToken);
+			var presentation = await _repository.GetByIdAsync(presentationId, cancellationToken: cancellationToken);
 			if (presentation == null)
 				return false;
 
@@ -141,7 +142,7 @@ namespace API.Services.Implementations
 
 		public async Task<SlideResponseDTO> UpdateSlidesAsync(int presentationId, int slideId, SlideRequestDTO request, CancellationToken cancellationToken = default)
 		{
-			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == slideId, cancellationToken);
+			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == slideId, cancellationToken: cancellationToken);
 			if (slide == null)
 			{
 				throw new KeyNotFoundException("Slide not found");
@@ -157,7 +158,7 @@ namespace API.Services.Implementations
 
 		public async Task<SlideResponseDTO> DeleteSlideAsync(int presentationId, int slideId, CancellationToken cancellationToken = default)
 		{
-			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == slideId, cancellationToken);
+			var slide = await _slideRepository.GetFirstAsync(s => s.PresentationId == presentationId && s.Id == slideId, cancellationToken: cancellationToken);
 			if (slide == null)
 			{
 				throw new KeyNotFoundException("Slide not found");
@@ -168,6 +169,37 @@ namespace API.Services.Implementations
 			await _slideRepository.NormalizeOrderAsync(presentationId, cancellationToken);
 
 			return _mapper.Map<SlideResponseDTO>(slide);
+		}
+
+
+		public async Task StartSessionAsync(int presentationId, CancellationToken cancellationToken = default)
+		{
+			var presentation = await _repository
+			.GetByIdAsync(
+				presentationId,
+				(query) => query.Include(p => p.Slides),
+				cancellationToken
+			);
+
+			if (presentation == null)
+			{
+				throw new KeyNotFoundException("Presentation not found");
+			}
+
+			var slidesSnapshot = presentation.Slides
+				.OrderBy(slide => slide.Order)
+				.Select(slide => new
+				{
+					slide.Id,
+					slide.Order,
+					slide.Type,
+					slide.Question,
+					slide.SpeakerNotes,
+					slide.ConfigurationJson
+				});
+
+			_repository.Update(presentation);
+			await _repository.SaveChangesAsync(cancellationToken);
 		}
 
 	}

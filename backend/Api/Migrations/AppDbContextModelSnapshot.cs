@@ -85,8 +85,19 @@ namespace API.Migrations
                     b.Property<int>("PresentationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("SlidesSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SnapshotSlidesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("StartedById")
+                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .IsRequired()

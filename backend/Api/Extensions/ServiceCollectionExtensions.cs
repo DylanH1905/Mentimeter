@@ -1,4 +1,6 @@
-﻿using API.Repositories.Implementations;
+﻿using Api.Repositories.Interfaces;
+using Api.Services.Implementations;
+using API.Repositories.Implementations;
 using API.Repositories.Interfaces;
 
 using API.Services.Implementations;
@@ -28,6 +30,8 @@ namespace API.Extensions
             // Business services
              services.AddScoped<IUserService, UserService>();
              services.AddScoped<IPresentationService, PresentationService>();
+			 services.AddScoped<ILiveSessionService, LiveSessionService>();
+			 services.AddScoped<ILiveSessionRepository, LiveSessionRepository>();
 
             return services;
         }

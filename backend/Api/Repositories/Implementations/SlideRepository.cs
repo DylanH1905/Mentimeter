@@ -25,11 +25,11 @@ namespace API.Repositories.Implementations
             _context.Slides.Remove(slide);
         }
 
-        public async Task<List<Slide>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<Slide>> GetAllAsync(Func<IQueryable<Slide>, IQueryable<Slide>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Slides
-                .AsNoTracking()
-                .ToListAsync(cancellationToken);
+            IQueryable<Slide> query = _context.Slides.AsNoTracking();
+            if (include != null) query = include(query);
+            return await query.ToListAsync(cancellationToken);
         }
 
 		public async Task<List<Slide>> SearchAsync(Expression<Func<Slide, bool>> predicate, CancellationToken cancellationToken = default)
@@ -40,16 +40,18 @@ namespace API.Repositories.Implementations
 				.ToListAsync(cancellationToken);
 		}
 
-        public async Task<Slide?> GetFirstAsync(Expression<Func<Slide, bool>> predicate, CancellationToken cancellationToken = default)
+        public async Task<Slide?> GetFirstAsync(Expression<Func<Slide, bool>> predicate, Func<IQueryable<Slide>, IQueryable<Slide>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Slides
-                .AsNoTracking()
-                .FirstOrDefaultAsync(predicate, cancellationToken);
+            IQueryable<Slide> query = _context.Slides.AsNoTracking();
+            if (include != null) query = include(query);
+            return await query.FirstOrDefaultAsync(predicate, cancellationToken);
         }
 
-        public async Task<Slide?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<Slide?> GetByIdAsync(int id, Func<IQueryable<Slide>, IQueryable<Slide>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Slides.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+            IQueryable<Slide> query = _context.Slides;
+            if (include != null) query = include(query);
+            return await query.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
         }
 
         public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

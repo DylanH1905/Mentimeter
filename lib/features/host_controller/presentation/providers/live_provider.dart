@@ -12,13 +12,13 @@ class LiveProvider extends ChangeNotifier {
   bool isLoading = false;
   String? error;
 
-  Future<void> startSession(String title) async {
+  Future<void> startSession(String presentationId) async {
     isLoading = true;
     error = null;
     notifyListeners();
 
     try {
-      session = await repository.startSession(title);
+      session = await repository.startSession(presentationId);
     } catch (exception) {
       error = exception.toString();
     } finally {

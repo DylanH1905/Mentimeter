@@ -25,32 +25,56 @@ namespace API.Repositories.Implementations
             _context.Presentations.Remove(presentation);
         }
 
-        public async Task<List<Presentation>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<Presentation>> GetAllAsync(Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Presentations
-                .AsNoTracking()
-                .ToListAsync(cancellationToken);
+            var query = _context.Presentations
+                .AsNoTracking();
+
+            if (include != null)
+            {
+                query = include(query);
+            }
+
+            return await query.ToListAsync(cancellationToken);
         }
 
-		public async Task<List<Presentation>> SearchAsync(Expression<Func<Presentation, bool>> predicate, CancellationToken cancellationToken = default)
+		public async Task<List<Presentation>> SearchAsync(Expression<Func<Presentation, bool>> predicate, Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
 		{
-			return await _context.Presentations
-				.AsNoTracking()
-                .Include(presentation => presentation.Owner)
+			var query = _context.Presentations
+				.AsNoTracking();
+
+			if (include != null)
+			{
+				query = include(query);
+			}
+
+			return await query
 				.Where(predicate)
 				.ToListAsync(cancellationToken);
 		}
 
-        public async Task<Presentation?> GetFirstAsync(Expression<Func<Presentation, bool>> predicate, CancellationToken cancellationToken = default)
+        public async Task<Presentation?> GetFirstAsync(Expression<Func<Presentation, bool>> predicate, Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Presentations
-                .AsNoTracking()
-                .FirstOrDefaultAsync(predicate, cancellationToken);
+            IQueryable<Presentation> presentations = _context.Presentations.AsNoTracking();
+
+            if (include != null)
+            {
+                presentations = include(presentations);
+            }
+
+            return await presentations.FirstOrDefaultAsync(predicate, cancellationToken);
         }
 
-        public async Task<Presentation?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        public async Task<Presentation?> GetByIdAsync(int id, Func<IQueryable<Presentation>, IQueryable<Presentation>>? include = null, CancellationToken cancellationToken = default)
         {
-            return await _context.Presentations.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+            IQueryable<Presentation> presentations = _context.Presentations;
+
+            if (include != null)
+            {
+                presentations = include(presentations);
+            }
+
+            return await presentations.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
         }
 
         public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

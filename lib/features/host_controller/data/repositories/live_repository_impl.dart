@@ -8,7 +8,8 @@ class LiveRepositoryImpl implements LiveRepository {
   final LiveApi api;
 
   @override
-  Future<LiveEntity> startSession(String title) => api.startSession(title);
+  Future<LiveEntity> startSession(String presentationId) =>
+      api.startSession(presentationId);
 
   @override
   Future<void> endSession(String id) => api.endSession(id);
