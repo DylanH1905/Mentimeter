@@ -13,6 +13,8 @@ import 'package:mentimeter/features/participant/presentation/pages/join_session_
 import 'package:mentimeter/features/presentation/presentation/pages/presentation_dashboard_page.dart';
 import 'package:mentimeter/features/presentation/presentation/pages/create_presentation_page.dart';
 import 'package:mentimeter/features/presentation/presentation/pages/slide_builder_page.dart';
+import 'package:mentimeter/features/host_controller/presentation/pages/host_session_controller_page.dart';
+import 'package:mentimeter/features/participant/presentation/pages/participant_profile_setup_page.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authNotifier = ValueNotifier<bool>(
@@ -75,6 +77,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const JoinSessionPage(),
       ),
       GoRoute(
+        path: '/live/:pin',
+        builder: (context, state) => ParticipantProfileSetupPage(
+          pin: state.pathParameters['pin'] ?? '',
+        ),
+      ),
+      GoRoute(
         path: '/profile',
         builder: (context, state) => const ProfilePage(),
       ),
@@ -85,6 +93,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/presentations/new',
         builder: (context, state) => const CreatePresentationPage(),
+      ),
+      GoRoute(
+        path: '/host/:presentationId/:sessionId',
+        builder: (context, state) => HostSessionControllerPage(
+          presentationId: state.pathParameters['presentationId']!,
+          sessionId: state.pathParameters['sessionId'],
+          presentationName: state.extra as String?,
+        ),
       ),
       GoRoute(
         path: '/presentations/:presentationId/slides',

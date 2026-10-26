@@ -5,6 +5,7 @@ using BusinessObjects.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using BusinessObjects.Enums;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -147,6 +148,63 @@ namespace API.Controllers
 
 			await _liveSessionService.EndSessionAsync(sessionId, cancellationToken);
 			return NoContent();
+		}
+
+		[HttpGet("{id:int}/sessions/current")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> GetCurrentSession(int id, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+			var session = await _liveSessionService.GetSessionByPresentationIdAsync(id, cancellationToken);
+			return session == null ? NotFound() : Ok(session);
+		}
+
+		[HttpGet("{id:int}/sessions/{sessionId:int}")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> GetSession(int id, int sessionId, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+			var session = await _liveSessionService.GetSessionByIdAsync(sessionId, cancellationToken);
+			return session == null || session.PresentationId != id ? NotFound() : Ok(session);
+		}
+
+		[HttpPost("{id:int}/sessions/{sessionId:int}/start")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> ActivateSession(int id, int sessionId, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken))
+				return NotFound();
+
+			var session = await _liveSessionService.GetSessionByIdAsync(sessionId, cancellationToken);
+			if (session == null || session.PresentationId != id)
+				return NotFound();
+
+			var firstSlide = session.Slides.OrderBy(s => s.Order).FirstOrDefault(s => s.PresentationId == id);
+			if (firstSlide == null)
+				return BadRequest("Add at least one slide before starting the session.");
+
+			await _liveSessionService.ActivateSessionAsync(sessionId, firstSlide.Id, cancellationToken);
+
+			return Ok();
+		}
+
+		[HttpPut("{id:int}/sessions/{sessionId:int}/slides/{slideId:int}/current")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> SetCurrentSlide(int id, int sessionId, int slideId, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+			var session = await _liveSessionService.GetSessionByIdAsync(sessionId, cancellationToken);
+
+			if (session == null || session.PresentationId != id)
+				return NotFound();
+
+			var slideExists = session.Slides.Where(s => s.Id == slideId).FirstOrDefault();
+			if (session == null || slideExists == null)
+				return NotFound();
+
+			await _liveSessionService.ActivateSessionAsync(sessionId, slideId, cancellationToken);
+			
+			return Ok();
 		}
 
 		private async Task<bool> OwnsPresentation(int id, CancellationToken cancellationToken)

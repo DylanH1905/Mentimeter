@@ -1,4 +1,6 @@
 import '../../domain/entities/live_entity.dart';
+import '../../../presentation/data/models/slide_model.dart';
+import 'dart:convert';
 
 class LiveModel extends LiveEntity {
   const LiveModel({
@@ -6,14 +8,61 @@ class LiveModel extends LiveEntity {
     required super.title,
     super.isActive = false,
     super.pin,
+    super.status,
+    super.currentSlide,
+    super.participants,
+    super.slidesSnapshotJson,
+    super.messages,
   });
 
   factory LiveModel.fromJson(Map<String, dynamic> json) {
+    final status = (json['status'] ?? json['Status'] ?? 'Waiting').toString();
+    final rawSlides = json['snapshotSlidesJson'] ??
+        json['SnapshotSlidesJson'] ??
+        json['slidesSnapshotJson'] ??
+        json['SlidesSnapshotJson'] ??
+        '[]';
+    final slidesJson = rawSlides is String ? rawSlides : jsonEncode(rawSlides);
+    final currentSlideJson = json['currentSlide'] ?? json['CurrentSlide'];
+    SlideModel? currentSlide = currentSlideJson is Map<String, dynamic>
+        ? SlideModel.fromJson(currentSlideJson)
+        : null;
+    if (currentSlide == null && status.toLowerCase() == 'active') {
+      try {
+        final slides = jsonDecode(slidesJson) as List;
+        final decodedSlides = slides.whereType<Map<String, dynamic>>().toList()
+          ..sort((a, b) => ((a['order'] ?? a['Order'] ?? 0) as num)
+              .compareTo((b['order'] ?? b['Order'] ?? 0) as num));
+        if (decodedSlides.isNotEmpty) {
+          currentSlide = SlideModel.fromJson(decodedSlides.first);
+        }
+      } catch (_) {
+        // Keep the active view available if older sessions contain invalid snapshots.
+      }
+    }
     return LiveModel(
-      id: json['id'].toString(),
+      id: (json['id'] ?? json['Id']).toString(),
       title: json['title'] as String? ?? 'Live session',
-      isActive: true,
-      pin: json['pin']?.toString(),
+      isActive: status.toLowerCase() == 'active',
+      pin: (json['pin'] ?? json['Pin'])?.toString(),
+      status: status,
+      currentSlide: currentSlide,
+      participants: ((json['participants'] ?? json['Participants']) as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((participant) => LiveParticipant(
+                id: (participant['id'] ?? participant['Id']).toString(),
+                nickname: (participant['nickname'] ?? participant['Nickname'] ?? 'Participant').toString(),
+                avatarUrl: (participant['avatarUrl'] ?? participant['AvatarUrl'])?.toString(),
+              ))
+          .toList(),
+      slidesSnapshotJson: slidesJson,
+      messages: ((json['messages'] ?? json['Messages']) as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((message) => LiveChatMessage(
+                name: (message['name'] ?? message['Name'] ?? 'Participant').toString(),
+                content: (message['content'] ?? message['Content'] ?? '').toString(),
+              ))
+          .toList(),
     );
   }
 }

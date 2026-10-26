@@ -5,6 +5,7 @@ using BusinessObjects.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace API.Mapping
 {
@@ -49,7 +50,10 @@ namespace API.Mapping
 
 		private void LiveSessionMappings()
 		{
-			CreateMap<LiveSession, LiveSessionDTO>();
+			CreateMap<Participant, LiveParticipantDTO>();
+			CreateMap<LiveSession, LiveSessionDTO>()
+				.ForMember(dest => dest.Slides, opt => opt.MapFrom(src => src.SlidesSnapshotJson == null ? new List<SlideResponseDTO>() : JsonSerializer.Deserialize<List<SlideResponseDTO>>(src.SlidesSnapshotJson, (JsonSerializerOptions?)null)))
+				.ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()));
 		}
 	}
 }

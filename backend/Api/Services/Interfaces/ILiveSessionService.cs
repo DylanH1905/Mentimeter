@@ -8,6 +8,9 @@ namespace API.Services.Interfaces
 	{
 		Task<LiveSessionDTO> StartSessionAsync(PresentationResponseDTO presentation, CancellationToken cancellationToken = default);
 		Task<LiveSessionDTO?> GetSessionByPresentationIdAsync(int presentationId, CancellationToken cancellationToken = default);
+		Task<LiveSessionDTO?> GetSessionByIdAsync(int sessionId, CancellationToken cancellationToken = default);
+		Task<LiveSessionDTO?> GetSessionByPinAsync(string pin, CancellationToken cancellationToken = default);
 		Task EndSessionAsync(int sessionId, CancellationToken cancellationToken = default);
+		Task ActivateSessionAsync(int sessionId, int slideId, CancellationToken cancellationToken = default);
 	}
 }

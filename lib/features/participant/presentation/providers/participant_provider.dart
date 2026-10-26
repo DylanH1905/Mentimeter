@@ -1,29 +1,80 @@
-import 'package:flutter/foundation.dart';
+import 'package:mentimeter/features/participant/domain/entities/participant_session_state.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../domain/entities/participant_entity.dart';
-import '../../domain/repositories/participant_repository.dart';
+import '../../data/api/participant_api.dart';
 
-class ParticipantProvider extends ChangeNotifier {
-  ParticipantProvider(this.repository);
+part 'participant_provider.g.dart';
 
-  final ParticipantRepository repository;
+@Riverpod(keepAlive: true)
+class ParticipantSession extends _$ParticipantSession {
+  final ParticipantApi _api = ParticipantApi();
 
-  ParticipantEntity? currentParticipant;
-  bool isLoading = false;
-  String? error;
+  @override
+  ParticipantSessionState build() => const ParticipantSessionState();
+
+  void updateProfile({String? nickname, String? avatar}) {
+    state = ParticipantSessionState(
+      participant: state.participant,
+      session: state.session,
+      nickname: nickname ?? state.nickname,
+      avatar: avatar ?? state.avatar,
+      isJoining: state.isJoining,
+      error: state.error,
+    );
+  }
 
   Future<void> joinSession(String pin, String nickname, String avatar) async {
-    isLoading = true;
-    error = null;
-    notifyListeners();
+    updateProfile(nickname: nickname, avatar: avatar);
+    state = ParticipantSessionState(
+      nickname: state.nickname,
+      avatar: state.avatar,
+      isJoining: true,
+    );
+    try {
+      final participant = await _api.joinSession(pin, nickname, avatar);
+      state = ParticipantSessionState(
+        participant: participant,
+        nickname: state.nickname,
+        avatar: state.avatar,
+      );
+      await refreshSession();
+    } catch (error) {
+      state = ParticipantSessionState(
+        nickname: state.nickname,
+        avatar: state.avatar,
+        error: error.toString(),
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> refreshSession() async {
+    final participant = state.participant;
+    if (participant == null) return;
 
     try {
-      currentParticipant = await repository.joinSession(pin, nickname, avatar);
-    } catch (exception) {
-      error = exception.toString();
-    } finally {
-      isLoading = false;
-      notifyListeners();
+      final session = await _api.getSession(participant.id);
+      state = ParticipantSessionState(
+        participant: participant,
+        session: session,
+        nickname: state.nickname,
+        avatar: state.avatar,
+      );
+    } catch (error) {
+      state = ParticipantSessionState(
+        participant: participant,
+        session: state.session,
+        nickname: state.nickname,
+        avatar: state.avatar,
+        error: error.toString(),
+      );
     }
+  }
+
+  Future<void> sendMessage(String content) async {
+    final participant = state.participant;
+    if (participant == null) return;
+    await _api.sendMessage(participant.id, content);
+    await refreshSession();
   }
 }

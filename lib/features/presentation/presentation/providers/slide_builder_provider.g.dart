@@ -8,15 +8,15 @@ part of 'slide_builder_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Shared editing context for the slide builder and its child widgets.
+/// Shared editing context and autosave operations for the slide builder.
 
 @ProviderFor(SlideBuilderController)
 const slideBuilderControllerProvider = SlideBuilderControllerProvider._();
 
-/// Shared editing context for the slide builder and its child widgets.
+/// Shared editing context and autosave operations for the slide builder.
 final class SlideBuilderControllerProvider
     extends $NotifierProvider<SlideBuilderController, int> {
-  /// Shared editing context for the slide builder and its child widgets.
+  /// Shared editing context and autosave operations for the slide builder.
   const SlideBuilderControllerProvider._()
     : super(
         from: null,
@@ -45,9 +45,9 @@ final class SlideBuilderControllerProvider
 }
 
 String _$slideBuilderControllerHash() =>
-    r'0a1d890bd83ecb9fbe1d009e61cdadc638f39b60';
+    r'e3414f5825a39fb827d779f8f713d988c7c38e09';
 
-/// Shared editing context for the slide builder and its child widgets.
+/// Shared editing context and autosave operations for the slide builder.
 
 abstract class _$SlideBuilderController extends $Notifier<int> {
   int build();

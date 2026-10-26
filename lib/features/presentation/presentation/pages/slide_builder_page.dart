@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mentimeter/features/presentation/presentation/providers/slide_builder_provider.dart';
 
 import '../../../host_controller/data/api/live_api.dart';
@@ -25,6 +26,7 @@ class SlideBuilderPage extends ConsumerStatefulWidget {
 class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
   bool _showMobilePreview = false;
   bool _startingSession = false;
+  bool _checkingSession = true;
   String? _activeSessionId;
 
   @override
@@ -32,16 +34,24 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        unawaited(ref
-            .read(slideBuilderControllerProvider.notifier)
-            .initialize(widget.presentationId));
-        unawaited(_loadSessionState());
+        unawaited(_preparePage());
       }
     });
   }
 
+  Future<void> _preparePage() async {
+    await _loadSessionState();
+    if (!mounted || _activeSessionId != null) return;
+    await ref.read(slideBuilderControllerProvider.notifier)
+        .initialize(widget.presentationId);
+    if (mounted) setState(() => _checkingSession = false);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_checkingSession) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     ref.watch(slideBuilderControllerProvider);
     final builder = ref.read(slideBuilderControllerProvider.notifier);
     return Scaffold(
@@ -177,25 +187,12 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
       await builder.saveCurrentSlide();
       final session = await liveRepository.startSession(presentationId);
       if (!mounted) return;
-      setState(() => _activeSessionId = session.id);
-
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Session started'),
-          content: Text(
-            session.pin == null || session.pin!.isEmpty
-                ? '“${widget.presentationName ?? 'Your presentation'}” is now live.'
-                : 'Your presentation is live. Participants can join with PIN ${session.pin}.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
+      context.go(
+        '/host/$presentationId/${session.id}',
+        extra: widget.presentationName ?? 'Untitled presentation',
       );
+      return;
+
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -212,11 +209,18 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     try {
       final presentation = await PresentationApi().fetchPresentation(presentationId);
       if (mounted && presentation.hasActiveSession) {
-        setState(() => _activeSessionId = presentation.activeSessionId);
+        if (presentation.activeSessionId != null) {
+          context.go(
+            '/host/$presentationId/${presentation.activeSessionId}',
+            extra: widget.presentationName ?? presentation.name,
+          );
+        }
+        return;
       }
     } catch (_) {
       // Session status is supplemental; the slide editor remains usable if it fails.
     }
+    if (mounted) setState(() => _checkingSession = false);
   }
 
   Widget _mobileModeSwitch(BuildContext context) => Container(

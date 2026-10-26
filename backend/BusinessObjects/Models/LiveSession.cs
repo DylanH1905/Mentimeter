@@ -19,7 +19,7 @@ namespace BusinessObjects.Models
         public string Pin { get; set; } = string.Empty;
 
         [Required, MaxLength(20)]
-        public LiveSessionStatus Status { get; set; } = LiveSessionStatus.Active;
+        public LiveSessionStatus Status { get; set; } = LiveSessionStatus.Waiting;
 
         public int? CurrentSlideId { get; set; }
         public bool IsAcceptingAnswers { get; set; } = true;

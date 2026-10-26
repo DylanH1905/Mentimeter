@@ -1,13 +1,39 @@
+import '../../../presentation/data/models/slide_model.dart';
+
+class LiveParticipant {
+  const LiveParticipant({required this.id, required this.nickname, this.avatarUrl});
+
+  final String id;
+  final String nickname;
+  final String? avatarUrl;
+}
+
+class LiveChatMessage {
+  const LiveChatMessage({required this.name, required this.content});
+  final String name;
+  final String content;
+}
+
 class LiveEntity {
   final String id;
   final String title;
   final bool isActive;
   final String? pin;
+  final String status;
+  final SlideModel? currentSlide;
+  final List<LiveParticipant> participants;
+  final String slidesSnapshotJson;
+  final List<LiveChatMessage> messages;
 
   const LiveEntity({
     required this.id,
     required this.title,
     this.isActive = false,
     this.pin,
+    this.status = 'Waiting',
+    this.currentSlide,
+    this.participants = const [],
+    this.slidesSnapshotJson = '[]',
+    this.messages = const [],
   });
 }

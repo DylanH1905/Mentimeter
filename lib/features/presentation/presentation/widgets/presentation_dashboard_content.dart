@@ -139,10 +139,7 @@ class _PresentationDashboardContentState
                                           : constraints.maxWidth >= 600
                                           ? 2
                                           : 1,
-                                      onOpen: (item) => context.push(
-                                        '/presentations/${item.id}/slides',
-                                        extra: item.title,
-                                      ),
+                                      onOpen: _openPresentation,
                                       onActions: (_) =>
                                           _showNotReady('Presentation actions'),
                                       onStart: _startSession,
@@ -310,29 +307,25 @@ class _PresentationDashboardContentState
       session = await liveRepository.startSession(item.id);
       if (!mounted) return;
       await ref.read(presentationListControllerProvider.notifier).load();
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Session started'),
-          content: Text(
-            session.pin == null || session.pin!.isEmpty
-                ? '“${item.title}” is now live.'
-                : '“${item.title}” is now live. Participants can join with PIN ${session.pin}.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      );
+      _openHostController(item.id, item.title, session.id);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not start session: $error')),
       );
     }
+  }
+
+  void _openPresentation(PresentationDashboardItem item) {
+    if (item.hasActiveSession && item.activeSessionId != null) {
+      _openHostController(item.id, item.title, item.activeSessionId!);
+      return;
+    }
+    context.push('/presentations/${item.id}/slides', extra: item.title);
+  }
+
+  void _openHostController(String presentationId, String name, String sessionId) {
+    context.go('/host/$presentationId/$sessionId', extra: name);
   }
 
   void _showNotReady(String feature) => ScaffoldMessenger.of(

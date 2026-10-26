@@ -1,0 +1,62 @@
+using API.Services.Interfaces;
+using BusinessObjects.DTOs.Presentations;
+using Microsoft.AspNetCore.Mvc;
+
+namespace API.Controllers
+{
+	[Route("api/participant-sessions")]
+	[ApiController]
+	public class ParticipantSessionController : ControllerBase
+	{
+		private readonly IParticipantSessionService _participantSessionService;
+
+		public ParticipantSessionController(IParticipantSessionService participantSessionService)
+		{
+			_participantSessionService = participantSessionService;
+		}
+
+		[HttpPost("join")]
+		public async Task<IActionResult> Join([FromBody] JoinSessionRequest request, CancellationToken cancellationToken)
+		{
+			try
+			{
+				var participant = await _participantSessionService.JoinSessionAsync(request, cancellationToken);
+				return Ok(participant);
+			}
+			catch (ArgumentException exception)
+			{
+				return BadRequest(exception.Message);
+			}
+			catch (KeyNotFoundException exception)
+			{
+				return NotFound(exception.Message);
+			}
+		}
+
+		[HttpGet("{participantId:int}")]
+		public async Task<IActionResult> GetParticipantSession(int participantId, CancellationToken cancellationToken)
+		{
+			var session = await _participantSessionService.GetParticipantSessionAsync(participantId, cancellationToken);
+			return session == null ? NotFound() : Ok(session);
+		}
+
+		[HttpPost("{participantId:int}/messages")]
+		public async Task<IActionResult> SendMessage(int participantId, [FromBody] SendMessageRequest request, CancellationToken cancellationToken)
+		{
+			try
+			{
+				var sent = await _participantSessionService.SendMessageAsync(participantId, request.Content, cancellationToken);
+				return sent ? Ok() : NotFound();
+			}
+			catch (ArgumentException exception)
+			{
+				return BadRequest(exception.Message);
+			}
+		}
+	}
+
+	public class SendMessageRequest
+	{
+		public string Content { get; set; } = string.Empty;
+	}
+}

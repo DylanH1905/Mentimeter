@@ -26,12 +26,14 @@ namespace API.Extensions
 			 services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
 			 services.AddScoped<IPresentationRepository, PresentationRepository>();
 			 services.AddScoped<ISlideRepository, SlideRepository>();
+             services.AddScoped<IParticipantSessionRepository, ParticipantSessionRepository>();
 
             // Business services
              services.AddScoped<IUserService, UserService>();
              services.AddScoped<IPresentationService, PresentationService>();
 			 services.AddScoped<ILiveSessionService, LiveSessionService>();
 			 services.AddScoped<ILiveSessionRepository, LiveSessionRepository>();
+             services.AddScoped<IParticipantSessionService, ParticipantSessionService>();
 
             return services;
         }
