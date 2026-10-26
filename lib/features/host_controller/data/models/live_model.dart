@@ -17,11 +17,7 @@ class LiveModel extends LiveEntity {
 
   factory LiveModel.fromJson(Map<String, dynamic> json) {
     final status = (json['status'] ?? json['Status'] ?? 'Waiting').toString();
-    final rawSlides = json['snapshotSlidesJson'] ??
-        json['SnapshotSlidesJson'] ??
-        json['slidesSnapshotJson'] ??
-        json['SlidesSnapshotJson'] ??
-        '[]';
+    final rawSlides = json['slides'] ?? json['Slides'] ?? '[]';
     final slidesJson = rawSlides is String ? rawSlides : jsonEncode(rawSlides);
     final currentSlideJson = json['currentSlide'] ?? json['CurrentSlide'];
     SlideModel? currentSlide = currentSlideJson is Map<String, dynamic>
