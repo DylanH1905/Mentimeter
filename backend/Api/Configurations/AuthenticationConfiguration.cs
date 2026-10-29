@@ -57,10 +57,11 @@ namespace API.Configurations
                         OnMessageReceived = context =>
                         {
                             if (context.HttpContext.Request.Path
-                                .StartsWithSegments("/notificationHub"))
+                                .StartsWithSegments("/notificationHub") || context.HttpContext.Request.Path
+                                .StartsWithSegments("/liveHub"))
                             {
-                                context.Token =
-                                    context.Request.Cookies["Auth.JWT"];
+                                context.Token = context.Request.Cookies["Auth.JWT"] ??
+                                    context.Request.Query["access_token"];
                             }
 
                             return Task.CompletedTask;

@@ -1,6 +1,9 @@
 using API.Services.Interfaces;
 using BusinessObjects.DTOs.Presentations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using API.Hubs;
+using API.Repositories.Interfaces;
 
 namespace API.Controllers
 {
@@ -9,10 +12,14 @@ namespace API.Controllers
 	public class ParticipantSessionController : ControllerBase
 	{
 		private readonly IParticipantSessionService _participantSessionService;
+		private readonly IParticipantSessionRepository _participantRepository;
+		private readonly IHubContext<LiveSessionHub> _liveHub;
 
-		public ParticipantSessionController(IParticipantSessionService participantSessionService)
+		public ParticipantSessionController(IParticipantSessionService participantSessionService, IParticipantSessionRepository participantRepository, IHubContext<LiveSessionHub> liveHub)
 		{
 			_participantSessionService = participantSessionService;
+			_participantRepository = participantRepository;
+			_liveHub = liveHub;
 		}
 
 		[HttpPost("join")]
@@ -21,6 +28,7 @@ namespace API.Controllers
 			try
 			{
 				var participant = await _participantSessionService.JoinSessionAsync(request, cancellationToken);
+				await _liveHub.Clients.Group(LiveSessionHub.GroupName(participant.SessionId)).SendAsync("SessionChanged", cancellationToken);
 				return Ok(participant);
 			}
 			catch (ArgumentException exception)
@@ -46,6 +54,12 @@ namespace API.Controllers
 			try
 			{
 				var sent = await _participantSessionService.SendMessageAsync(participantId, request.Content, cancellationToken);
+				if (sent)
+				{
+					var participant = await _participantRepository.GetParticipantWithSessionAsync(participantId, cancellationToken);
+					if (participant != null)
+						await _liveHub.Clients.Group(LiveSessionHub.GroupName(participant.SessionId)).SendAsync("SessionChanged", cancellationToken);
+				}
 				return sent ? Ok() : NotFound();
 			}
 			catch (ArgumentException exception)

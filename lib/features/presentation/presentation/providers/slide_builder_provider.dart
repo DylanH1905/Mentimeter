@@ -19,6 +19,8 @@ class SlideBuilderController extends _$SlideBuilderController {
   String saveStatus = 'All changes saved';
   Timer? _saveTimer;
   Future<void> _apiQueue = Future<void>.value();
+  final Set<Future<void>> _pendingOperations = {};
+  int _mutationFailureVersion = 0;
   int _loadGeneration = 0;
 
   final question = TextEditingController();
@@ -118,6 +120,15 @@ class SlideBuilderController extends _$SlideBuilderController {
     return completer.future;
   }
 
+  Future<void> _trackOperation(Future<void> operation) {
+    late final Future<void> tracked;
+    tracked = operation.whenComplete(() {
+      _pendingOperations.remove(tracked);
+    });
+    _pendingOperations.add(tracked);
+    return tracked;
+  }
+
   /// Notify the UI and save the active slide after the user pauses typing.
   void edit() {
     storeCurrentSlide();
@@ -131,25 +142,25 @@ class SlideBuilderController extends _$SlideBuilderController {
     _saveTimer?.cancel();
     final slide = slides[currentSlide];
     _saveTimer = Timer(const Duration(seconds: 2), () {
-      unawaited(_saveSlide(slide));
+      unawaited(_trackOperation(_saveSlide(slide)));
     });
   }
 
   Map<String, dynamic> _capture() => {
-        'id': null,
-        'order': slides.length,
-        'type': type,
-        'question': question.text,
-        'options': options.map((option) => option.text).toList(),
-        'allowMultiple': allowMultiple,
-        'showResults': showResults,
-        'showLabels': showLabels,
-        'scaleMin': scaleMin,
-        'scaleMax': scaleMax,
-        'scaleStyle': scaleStyle,
-        'maxWordResponses': maxWordResponses,
-        'answerLength': answerLength,
-      };
+    'id': null,
+    'order': slides.length,
+    'type': type,
+    'question': question.text,
+    'options': options.map((option) => option.text).toList(),
+    'allowMultiple': allowMultiple,
+    'showResults': showResults,
+    'showLabels': showLabels,
+    'scaleMin': scaleMin,
+    'scaleMax': scaleMax,
+    'scaleStyle': scaleStyle,
+    'maxWordResponses': maxWordResponses,
+    'answerLength': answerLength,
+  };
 
   Map<String, dynamic> _fromModel(SlideModel model) {
     final config = model.configuration;
@@ -166,27 +177,27 @@ class SlideBuilderController extends _$SlideBuilderController {
       'scaleMax': config['scaleMax'] as int? ?? 5,
       'scaleStyle': config['scaleStyle'] as String? ?? 'Numbers',
       'maxWordResponses': config['maxWordResponses'] as int? ?? 3,
-      'answerLength': config['answerLength'] as String? ??
-          'Long (up to 500 characters)',
+      'answerLength':
+          config['answerLength'] as String? ?? 'Long (up to 500 characters)',
     };
   }
 
   Map<String, dynamic> _requestFor(Map<String, dynamic> slide, int order) => {
-        'type': (slide['type'] as SlideType).apiValue,
-        'question': slide['question'] as String,
-        'configurationJson': jsonEncode({
-          'options': slide['options'],
-          'allowMultiple': slide['allowMultiple'],
-          'showResults': slide['showResults'],
-          'showLabels': slide['showLabels'],
-          'scaleMin': slide['scaleMin'],
-          'scaleMax': slide['scaleMax'],
-          'scaleStyle': slide['scaleStyle'],
-          'maxWordResponses': slide['maxWordResponses'],
-          'answerLength': slide['answerLength'],
-        }),
-        'order': order,
-      };
+    'type': (slide['type'] as SlideType).apiValue,
+    'question': slide['question'] as String,
+    'configurationJson': jsonEncode({
+      'options': slide['options'],
+      'allowMultiple': slide['allowMultiple'],
+      'showResults': slide['showResults'],
+      'showLabels': slide['showLabels'],
+      'scaleMin': slide['scaleMin'],
+      'scaleMax': slide['scaleMax'],
+      'scaleStyle': slide['scaleStyle'],
+      'maxWordResponses': slide['maxWordResponses'],
+      'answerLength': slide['answerLength'],
+    }),
+    'order': order,
+  };
 
   void storeCurrentSlide() {
     if (slides.isNotEmpty && currentSlide < slides.length) {
@@ -219,8 +230,11 @@ class SlideBuilderController extends _$SlideBuilderController {
     }
     options
       ..clear()
-      ..addAll((slide['options'] as List<String>)
-          .map((text) => TextEditingController(text: text)));
+      ..addAll(
+        (slide['options'] as List<String>).map(
+          (text) => TextEditingController(text: text),
+        ),
+      );
     allowMultiple = slide['allowMultiple'] as bool;
     showResults = slide['showResults'] as bool;
     showLabels = slide['showLabels'] as bool;
@@ -231,7 +245,9 @@ class SlideBuilderController extends _$SlideBuilderController {
     answerLength = slide['answerLength'] as String;
   }
 
-  Future<void> addSlide() async {
+  Future<void> addSlide() => _trackOperation(_addSlide());
+
+  Future<void> _addSlide() async {
     storeCurrentSlide();
     final slide = {
       'id': null,
@@ -271,6 +287,7 @@ class SlideBuilderController extends _$SlideBuilderController {
           : 'All changes saved';
     } catch (_) {
       slide.remove('_createTask');
+      _mutationFailureVersion++;
       saveStatus = 'Save failed';
     }
     refresh();
@@ -293,10 +310,12 @@ class SlideBuilderController extends _$SlideBuilderController {
     String presentationId,
     Map<String, dynamic> slide,
   ) async {
-    final created = await _enqueueApi(() => _api.createSlide(
-          presentationId,
-          _requestFor(slide, slides.indexOf(slide)),
-        ));
+    final created = await _enqueueApi(
+      () => _api.createSlide(
+        presentationId,
+        _requestFor(slide, slides.indexOf(slide)),
+      ),
+    );
 
     // Store the server ID before the queued create completes so any pending
     // autosave waits for this ID and updates the same persisted slide.
@@ -314,11 +333,13 @@ class SlideBuilderController extends _$SlideBuilderController {
       slide.remove('_createTask');
       final order = slides.indexOf(slide);
       if (order >= 0 && slide['order'] != order) {
-        await _enqueueApi(() => _api.updateSlide(
-              id,
-              slide['id'] as int,
-              _requestFor(slide, order),
-            ));
+        await _enqueueApi(
+          () => _api.updateSlide(
+            id,
+            slide['id'] as int,
+            _requestFor(slide, order),
+          ),
+        );
         slide['order'] = order;
       }
       saveStatus = _saveTimer?.isActive == true
@@ -326,6 +347,7 @@ class SlideBuilderController extends _$SlideBuilderController {
           : 'All changes saved';
     } catch (_) {
       slide.remove('_createTask');
+      _mutationFailureVersion++;
       saveStatus = 'Save failed';
     }
     refresh();
@@ -333,29 +355,32 @@ class SlideBuilderController extends _$SlideBuilderController {
 
   Future<void> _saveSlide(Map<String, dynamic> slide) async {
     final id = presentationId;
-    if (id == null || int.tryParse(id) == null || !slides.contains(slide)) return;
+    if (id == null || int.tryParse(id) == null || !slides.contains(slide))
+      return;
     saveStatus = 'Saving';
     refresh();
     try {
       await _ensureCreated(slide);
       if (!slides.contains(slide)) return;
       final order = slides.indexOf(slide);
-      await _enqueueApi(() => _api.updateSlide(
-            id,
-            slide['id'] as int,
-            _requestFor(slide, order),
-          ));
+      await _enqueueApi(
+        () =>
+            _api.updateSlide(id, slide['id'] as int, _requestFor(slide, order)),
+      );
       slide['order'] = order;
       saveStatus = _saveTimer?.isActive == true
           ? 'Unsaved changes'
           : 'All changes saved';
     } catch (_) {
+      _mutationFailureVersion++;
       saveStatus = 'Save failed';
     }
     refresh();
   }
 
-  Future<void> removeSlide(int index) async {
+  Future<void> removeSlide(int index) => _trackOperation(_removeSlide(index));
+
+  Future<void> _removeSlide(int index) async {
     if (slides.length <= 1) return;
     _saveTimer?.cancel();
     final slide = slides[index];
@@ -384,9 +409,39 @@ class SlideBuilderController extends _$SlideBuilderController {
       await deleteRequest;
       saveStatus = 'All changes saved';
     } catch (_) {
+      _mutationFailureVersion++;
       saveStatus = 'Save failed';
     }
     refresh();
+  }
+
+  /// Wait for outstanding editor mutations, then persist every remaining slide
+  /// before creating a live-session snapshot.
+  Future<void> saveAllSlides() async {
+    final failureVersion = _mutationFailureVersion;
+    _saveTimer?.cancel();
+    storeCurrentSlide();
+
+    while (_pendingOperations.isNotEmpty) {
+      await Future.wait(_pendingOperations.toList());
+    }
+    if (_mutationFailureVersion != failureVersion ||
+        saveStatus == 'Save failed') {
+      throw StateError(
+        'Could not finish pending slide changes. Try again before starting.',
+      );
+    }
+
+    for (final slide in List<Map<String, dynamic>>.of(slides)) {
+      await _saveSlide(slide);
+      if (saveStatus == 'Save failed') {
+        throw StateError(
+          'Could not save every slide before starting the session.',
+        );
+      }
+    }
+
+    await _apiQueue;
   }
 
   Future<void> _deleteFromServer(
@@ -395,7 +450,8 @@ class SlideBuilderController extends _$SlideBuilderController {
   ) async {
     if (slide['id'] is! int) await _ensureCreated(slide);
     await _enqueueApi(
-        () => _api.deleteSlide(presentationId, slide['id'] as int));
+      () => _api.deleteSlide(presentationId, slide['id'] as int),
+    );
   }
 
   void reorderSlides(int oldIndex, int newIndex) {
@@ -411,7 +467,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       currentSlide++;
     }
     refresh();
-    unawaited(_saveSlideOrders());
+    unawaited(_trackOperation(_saveSlideOrders()));
   }
 
   Future<void> _saveSlideOrders() async {
@@ -424,11 +480,10 @@ class SlideBuilderController extends _$SlideBuilderController {
         if (slide['id'] is int) {
           final id = presentationId;
           if (id == null) return;
-          await _enqueueApi(() => _api.updateSlide(
-                id,
-                slide['id'] as int,
-                _requestFor(slide, i),
-              ));
+          await _enqueueApi(
+            () =>
+                _api.updateSlide(id, slide['id'] as int, _requestFor(slide, i)),
+          );
           slide['order'] = i;
         }
       }
@@ -436,6 +491,7 @@ class SlideBuilderController extends _$SlideBuilderController {
           ? 'Unsaved changes'
           : 'All changes saved';
     } catch (_) {
+      _mutationFailureVersion++;
       saveStatus = 'Save failed';
     }
     refresh();

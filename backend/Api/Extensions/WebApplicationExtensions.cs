@@ -1,5 +1,6 @@
 ﻿using API.Configurations;
 using API.Middlewares;
+using API.Hubs;
 
 namespace API.Extensions
 {
@@ -20,6 +21,7 @@ namespace API.Extensions
 			app.UseMiddleware<GlobalExceptionMiddleware>();
 			
 			app.MapControllers();
+			app.MapHub<LiveSessionHub>("/liveHub");
 
 			return app;
 		}

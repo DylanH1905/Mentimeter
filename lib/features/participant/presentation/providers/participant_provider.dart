@@ -75,6 +75,5 @@ class ParticipantSession extends _$ParticipantSession {
     final participant = state.participant;
     if (participant == null) return;
     await _api.sendMessage(participant.id, content);
-    await refreshSession();
   }
 }

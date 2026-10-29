@@ -1,3 +1,4 @@
+import 'package:riverpod/riverpod.dart';
 import 'package:mentimeter/core/network/api_exception.dart';
 import 'package:mentimeter/core/network/response_messages.dart';
 import 'package:mentimeter/features/authentication/data/api/auth_api.dart';
@@ -7,6 +8,8 @@ import '../../domain/entities/login_state.dart';
 import 'auth_provider.dart';
 
 part 'login_provider.g.dart';
+
+final loginAuthApiProvider = Provider<AuthApi>((ref) => AuthApi());
 
 @Riverpod(keepAlive: true)
 class LoginController extends _$LoginController {
@@ -30,7 +33,7 @@ class LoginController extends _$LoginController {
     );
 
     try {
-      final auth = await AuthApi().login(
+      final auth = await ref.read(loginAuthApiProvider).login(
         state.email ?? '',
         state.password ?? '',
       );

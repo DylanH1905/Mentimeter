@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/live_session_connection.dart';
 import '../../../presentation/data/models/slide_model.dart';
 import '../providers/participant_provider.dart';
 
@@ -10,11 +9,15 @@ class ParticipantSessionPage extends ConsumerStatefulWidget {
   const ParticipantSessionPage({super.key});
 
   @override
-  ConsumerState<ParticipantSessionPage> createState() => _ParticipantSessionPageState();
+  ConsumerState<ParticipantSessionPage> createState() =>
+      _ParticipantSessionPageState();
 }
 
-class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage> {
-  Timer? _timer;
+class _ParticipantSessionPageState
+    extends ConsumerState<ParticipantSessionPage> {
+  late final LiveSessionConnection _liveConnection = LiveSessionConnection(
+    onChanged: _refresh,
+  );
   final _messageController = TextEditingController();
   bool _sendingMessage = false;
 
@@ -22,12 +25,15 @@ class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage>
   void initState() {
     super.initState();
     _refresh();
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
+    final participant = ref.read(participantSessionProvider).participant;
+    if (participant != null && participant.pin.isNotEmpty) {
+      _liveConnection.connect(participant.pin);
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _liveConnection.dispose();
     _messageController.dispose();
     super.dispose();
   }
@@ -39,10 +45,12 @@ class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage>
     try {
       await ref.read(participantSessionProvider.notifier).sendMessage(message);
       _messageController.clear();
+      await _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not send message: $error')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not send message: $error')),
+        );
     } finally {
       if (mounted) setState(() => _sendingMessage = false);
     }
@@ -51,6 +59,12 @@ class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage>
   Future<void> _refresh() async {
     try {
       await ref.read(participantSessionProvider.notifier).refreshSession();
+      final session = ref.read(participantSessionProvider).session;
+      final status = (session?['status'] ?? session?['Status'] ?? '')
+          .toString();
+      if (status.toLowerCase() == 'ended') {
+        await _liveConnection.disconnect();
+      }
     } catch (_) {
       // Refresh errors are stored by the provider.
     }
@@ -60,11 +74,17 @@ class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage>
   Widget build(BuildContext context) {
     final participantState = ref.watch(participantSessionProvider);
     final session = participantState.session;
-    final status = (session?['status'] ?? session?['Status'] ?? 'Waiting').toString().toLowerCase();
+    final status = (session?['status'] ?? session?['Status'] ?? 'Waiting')
+        .toString()
+        .toLowerCase();
     final slideJson = session?['currentSlide'] ?? session?['CurrentSlide'];
-    final slide = slideJson is Map<String, dynamic> ? SlideModel.fromJson(slideJson) : null;
+    final slide = slideJson is Map<String, dynamic>
+        ? SlideModel.fromJson(slideJson)
+        : null;
     return Scaffold(
-      appBar: AppBar(title: Text((session?['presentationName'] ?? 'Audience').toString())),
+      appBar: AppBar(
+        title: Text((session?['presentationName'] ?? 'Audience').toString()),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1000),
@@ -73,11 +93,21 @@ class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage>
             child: session == null
                 ? _loading(participantState.error)
                 : switch (status) {
-                    'ended' => _statusPanel(Icons.flag_outlined, 'This session has ended.'),
-                    'active' => slide == null
-                        ? _statusPanel(Icons.slideshow_outlined, 'Waiting for the next slide…')
-                        : _activeSession(slide, session),
-                    _ => _statusPanel(Icons.hourglass_top, 'You’re in. Waiting for the host to start…'),
+                    'ended' => _statusPanel(
+                      Icons.flag_outlined,
+                      'This session has ended.',
+                    ),
+                    'active' =>
+                      slide == null
+                          ? _statusPanel(
+                              Icons.slideshow_outlined,
+                              'Waiting for the next slide…',
+                            )
+                          : _activeSession(slide, session),
+                    _ => _statusPanel(
+                      Icons.hourglass_top,
+                      'You’re in. Waiting for the host to start…',
+                    ),
                   },
           ),
         ),
@@ -86,80 +116,132 @@ class _ParticipantSessionPageState extends ConsumerState<ParticipantSessionPage>
   }
 
   Widget _loading(String? error) => Center(
-        child: error == null
-            ? const CircularProgressIndicator()
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                const Text('Could not load this session.'),
-                const SizedBox(height: 12),
-                OutlinedButton(onPressed: _refresh, child: const Text('Retry')),
-              ]),
-      );
+    child: error == null
+        ? const CircularProgressIndicator()
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Could not load this session.'),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _refresh, child: const Text('Retry')),
+            ],
+          ),
+  );
 
   Widget _statusPanel(IconData icon, String message) => Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 56),
-          const SizedBox(height: 16),
-          Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-        ]),
-      );
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 56),
+        const SizedBox(height: 16),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+      ],
+    ),
+  );
 
   Widget _activeSession(SlideModel slide, Map<String, dynamic> session) {
     final rawMessages = session['messages'] ?? session['Messages'];
     final messages = rawMessages is List ? rawMessages : const [];
-    return Column(children: [
-      Expanded(child: _slideView(slide)),
-      const SizedBox(height: 12),
-      SizedBox(
-        height: 190,
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Column(children: [
-              Expanded(
-                child: messages.isEmpty
-                    ? const Center(child: Text('Chat with the host and audience'))
-                    : ListView(
-                        children: messages.whereType<Map<String, dynamic>>().map((message) => ListTile(
-                          dense: true,
-                          title: Text((message['name'] ?? 'Participant').toString()),
-                          subtitle: Text((message['content'] ?? '').toString()),
-                        )).toList(),
+    return Column(
+      children: [
+        Expanded(child: _slideView(slide)),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 190,
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: messages.isEmpty
+                        ? const Center(
+                            child: Text('Chat with the host and audience'),
+                          )
+                        : ListView(
+                            children: messages
+                                .whereType<Map<String, dynamic>>()
+                                .map(
+                                  (message) => ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      (message['name'] ?? 'Participant')
+                                          .toString(),
+                                    ),
+                                    subtitle: Text(
+                                      (message['content'] ?? '').toString(),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _messageController,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _sendMessage(),
+                          decoration: const InputDecoration(
+                            hintText: 'Send a message',
+                            isDense: true,
+                          ),
+                        ),
                       ),
+                      IconButton(
+                        onPressed: _sendingMessage ? null : _sendMessage,
+                        icon: const Icon(Icons.send_rounded),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              Row(children: [
-                Expanded(child: TextField(
-                  controller: _messageController,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _sendMessage(),
-                  decoration: const InputDecoration(hintText: 'Send a message', isDense: true),
-                )),
-                IconButton(onPressed: _sendingMessage ? null : _sendMessage, icon: const Icon(Icons.send_rounded)),
-              ]),
-            ]),
+            ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   Widget _slideView(SlideModel slide) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(36),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(slide.type.replaceAll('_', ' ').toUpperCase(), textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 32),
-            Text(slide.question, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 24),
-            if (slide.configuration['options'] is List)
-              ...((slide.configuration['options'] as List).map((option) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: OutlinedButton(
-                      onPressed: null,
-                      child: Padding(padding: const EdgeInsets.all(12), child: Text(option.toString())),
-                    ),
-                  ))),
-          ]),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(36),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            slide.type.replaceAll('_', ' ').toUpperCase(),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          const SizedBox(height: 32),
+          Text(
+            slide.question,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 24),
+          if (slide.configuration['options'] is List)
+            ...((slide.configuration['options'] as List).map(
+              (option) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OutlinedButton(
+                  onPressed: null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(option.toString()),
+                  ),
+                ),
+              ),
+            )),
+        ],
+      ),
+    ),
+  );
 }

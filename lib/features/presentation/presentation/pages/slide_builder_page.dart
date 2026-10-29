@@ -14,7 +14,11 @@ import '../widgets/slide_builder/slide_builder_preview_panel.dart';
 import '../widgets/slide_builder/slide_builder_top_bar.dart';
 
 class SlideBuilderPage extends ConsumerStatefulWidget {
-  const SlideBuilderPage({super.key, this.presentationId, this.presentationName});
+  const SlideBuilderPage({
+    super.key,
+    this.presentationId,
+    this.presentationName,
+  });
 
   final String? presentationId;
   final String? presentationName;
@@ -42,7 +46,8 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
   Future<void> _preparePage() async {
     await _loadSessionState();
     if (!mounted || _activeSessionId != null) return;
-    await ref.read(slideBuilderControllerProvider.notifier)
+    await ref
+        .read(slideBuilderControllerProvider.notifier)
         .initialize(widget.presentationId);
     if (mounted) setState(() => _checkingSession = false);
   }
@@ -63,7 +68,9 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             border: Border(
-              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
           ),
           child: SizedBox(
@@ -78,13 +85,17 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Icon(_activeSessionId == null
-                      ? Icons.play_arrow_rounded
-                      : Icons.stop_rounded),
+                  : Icon(
+                      _activeSessionId == null
+                          ? Icons.play_arrow_rounded
+                          : Icons.stop_rounded,
+                    ),
               label: Text(
                 _startingSession
                     ? 'Please wait…'
-                    : (_activeSessionId == null ? 'Start session' : 'Stop session'),
+                    : (_activeSessionId == null
+                          ? 'Start session'
+                          : 'Stop session'),
               ),
               style: _activeSessionId == null
                   ? null
@@ -110,7 +121,8 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
         child: Column(
           children: [
             SlideBuilderTopBar(
-              presentationName: widget.presentationName ?? 'Untitled presentation',
+              presentationName:
+                  widget.presentationName ?? 'Untitled presentation',
               saveStatus: builder.saveStatus,
               onDone: () {
                 builder.storeCurrentSlide();
@@ -138,7 +150,9 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
                                   _mobileModeSwitch(context),
                                   const SizedBox(height: 18),
                                   _showMobilePreview
-                                      ? const SlideBuilderPreviewPanel(allSlides: true)
+                                      ? const SlideBuilderPreviewPanel(
+                                          allSlides: true,
+                                        )
                                       : const SlideBuilderEditor(compact: true),
                                 ],
                               )
@@ -150,7 +164,9 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
                                     child: SlideBuilderEditor(compact: false),
                                   ),
                                   const SizedBox(width: 32),
-                                  const Expanded(child: SlideBuilderPreviewPanel()),
+                                  const Expanded(
+                                    child: SlideBuilderPreviewPanel(),
+                                  ),
                                 ],
                               ),
                       ),
@@ -176,15 +192,13 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
         await liveRepository.endSession(presentationId, _activeSessionId!);
         if (!mounted) return;
         _activeSessionId = null;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Session stopped.')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Session stopped.')));
         return;
       }
 
       final builder = ref.read(slideBuilderControllerProvider.notifier);
-      builder.storeCurrentSlide();
-      await builder.saveCurrentSlide();
+      await builder.saveAllSlides();
       final session = await liveRepository.startSession(presentationId);
       if (!mounted) return;
       context.go(
@@ -192,7 +206,6 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
         extra: widget.presentationName ?? 'Untitled presentation',
       );
       return;
-
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -207,7 +220,9 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     final presentationId = widget.presentationId;
     if (presentationId == null) return;
     try {
-      final presentation = await PresentationApi().fetchPresentation(presentationId);
+      final presentation = await PresentationApi().fetchPresentation(
+        presentationId,
+      );
       if (mounted && presentation.hasActiveSession) {
         if (presentation.activeSessionId != null) {
           context.go(
@@ -224,23 +239,31 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
   }
 
   Widget _mobileModeSwitch(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Row(
+      children: [
+        _mobileModeButton(
+          context,
+          label: 'Build',
+          icon: Icons.edit_outlined,
+          selected: !_showMobilePreview,
+          onTap: () => setState(() => _showMobilePreview = false),
         ),
-        child: Row(
-          children: [
-            _mobileModeButton(context,
-                label: 'Build', icon: Icons.edit_outlined, selected: !_showMobilePreview,
-                onTap: () => setState(() => _showMobilePreview = false)),
-            _mobileModeButton(context,
-                label: 'Preview', icon: Icons.visibility_outlined, selected: _showMobilePreview,
-                onTap: () => setState(() => _showMobilePreview = true)),
-          ],
+        _mobileModeButton(
+          context,
+          label: 'Preview',
+          icon: Icons.visibility_outlined,
+          selected: _showMobilePreview,
+          onTap: () => setState(() => _showMobilePreview = true),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _mobileModeButton(
     BuildContext context, {
@@ -249,35 +272,41 @@ class _SlideBuilderPageState extends ConsumerState<SlideBuilderPage> {
     required bool selected,
     required VoidCallback onTap,
   }) => Expanded(
-        child: Material(
-          color: selected ? Theme.of(context).colorScheme.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon,
-                      size: 17,
-                      color: selected
-                          ? Theme.of(context).colorScheme.onPrimary
-                          : Theme.of(context).colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 7),
-                  Text(label,
-                      style: TextStyle(
-                        color: selected
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      )),
-                ],
+    child: Material(
+      color: selected
+          ? Theme.of(context).colorScheme.primary
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: selected
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-            ),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

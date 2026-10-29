@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../data/api/live_api.dart';
+import '../../../../core/network/live_session_connection.dart';
 import '../../domain/entities/live_entity.dart';
 import '../../../presentation/data/models/slide_model.dart';
 
@@ -36,18 +36,19 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   bool _ending = false;
   bool _starting = false;
   bool _showChat = true;
-  Timer? _refreshTimer;
+  late final LiveSessionConnection _liveConnection = LiveSessionConnection(
+    onChanged: _refresh,
+  );
 
   @override
   void initState() {
     super.initState();
     _refresh();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
   }
 
   @override
   void dispose() {
-    _refreshTimer?.cancel();
+    _liveConnection.dispose();
     super.dispose();
   }
 
@@ -62,6 +63,11 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
         _session = session;
         _error = null;
       });
+      if (session.status.toLowerCase() == 'ended') {
+        await _liveConnection.disconnect();
+      } else if (session.pin != null) {
+        await _liveConnection.connect(session.pin!);
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -76,9 +82,9 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       await _refresh();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not stop session: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not stop session: $error')));
     } finally {
       if (mounted) setState(() => _ending = false);
     }
@@ -87,8 +93,12 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   List<SlideModel> get _slides {
     try {
       final decoded = jsonDecode(_session?.slidesSnapshotJson ?? '[]') as List;
-      final slides = decoded.whereType<Map<String, dynamic>>().map(SlideModel.fromJson).toList()
-        ..sort((a, b) => a.order.compareTo(b.order));
+      final slides =
+          decoded
+              .whereType<Map<String, dynamic>>()
+              .map(SlideModel.fromJson)
+              .toList()
+            ..sort((a, b) => a.order.compareTo(b.order));
       return slides;
     } catch (_) {
       return const [];
@@ -103,9 +113,10 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       await _api.startPresentation(widget.presentationId, sessionId);
       await _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not start presentation: $error')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start presentation: $error')),
+        );
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -118,9 +129,10 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       await _api.setCurrentSlide(widget.presentationId, sessionId, slide.id);
       await _refresh();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not change slide: $error')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not change slide: $error')),
+        );
     }
   }
 
@@ -201,71 +213,95 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   }
 
   Widget _lobby(ThemeData theme) => LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 760;
-          final session = _session!;
-          final pin = session.pin ?? widget.pin ?? '';
-          final joinCard = Card(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.hourglass_top_rounded,
-                      size: 42, color: theme.colorScheme.primary),
-                  const SizedBox(height: 12),
-                  Text('Waiting for the host to start',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge),
-                  if (pin.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    Text('JOIN WITH THIS PIN', style: theme.textTheme.labelLarge),
-                    const SizedBox(height: 6),
-                    SelectableText(pin,
-                        style: theme.textTheme.displaySmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 5,
-                        )),
-                  ],
-                  if (widget.sessionId != null) ...[
-                    const SizedBox(height: 24),
-                    FilledButton.icon(
-                      onPressed: _starting ? null : _startPresentation,
-                      icon: _starting
-                          ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Start presentation'),
-                    ),
-                  ],
-                ],
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < 760;
+      final session = _session!;
+      final pin = session.pin ?? widget.pin ?? '';
+      final joinCard = Card(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.hourglass_top_rounded,
+                size: 42,
+                color: theme.colorScheme.primary,
               ),
-            ),
-          );
-          final inviteCard = _participantInviteCard(theme, pin);
-          final attendees = _participantList(theme, session.participants);
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: compact
-                    ? ListView(children: [joinCard, const SizedBox(height: 16), inviteCard, const SizedBox(height: 16), attendees])
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: Column(children: [joinCard, const SizedBox(height: 16), inviteCard]),
-                          ),
-                          const SizedBox(width: 20),
-                          Expanded(flex: 2, child: attendees),
-                        ],
-                      ),
+              const SizedBox(height: 12),
+              Text(
+                'Waiting for the host to start',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge,
               ),
-            ),
-          );
-        },
+              if (pin.isNotEmpty) ...[
+                const SizedBox(height: 22),
+                Text('JOIN WITH THIS PIN', style: theme.textTheme.labelLarge),
+                const SizedBox(height: 6),
+                SelectableText(
+                  pin,
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 5,
+                  ),
+                ),
+              ],
+              if (widget.sessionId != null) ...[
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _starting ? null : _startPresentation,
+                  icon: _starting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Start presentation'),
+                ),
+              ],
+            ],
+          ),
+        ),
       );
+      final inviteCard = _participantInviteCard(theme, pin);
+      final attendees = _participantList(theme, session.participants);
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: compact
+                ? ListView(
+                    children: [
+                      joinCard,
+                      const SizedBox(height: 16),
+                      inviteCard,
+                      const SizedBox(height: 16),
+                      attendees,
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          children: [
+                            joinCard,
+                            const SizedBox(height: 16),
+                            inviteCard,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(flex: 2, child: attendees),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    },
+  );
 
   Widget _participantInviteCard(ThemeData theme, String pin) {
     if (pin.isEmpty) return const SizedBox.shrink();
@@ -291,9 +327,10 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
             OutlinedButton.icon(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: link));
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Participant link copied.')),
-                );
+                if (mounted)
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Participant link copied.')),
+                  );
               },
               icon: const Icon(Icons.copy_rounded),
               label: const Text('Copy participant link'),
@@ -304,48 +341,58 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
     );
   }
 
-  Widget _participantList(ThemeData theme, List<LiveParticipant> participants) =>
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _participantList(
+    ThemeData theme,
+    List<LiveParticipant> participants,
+  ) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(children: [
-                Expanded(
-                  child: Text('Participants', style: theme.textTheme.titleLarge),
-                ),
-                Chip(label: Text('${participants.length}')),
-              ]),
-              const Divider(),
-              if (participants.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: Text('Waiting for people to join…')),
-                )
-              else
-                ...participants.map((participant) => ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundImage: participant.avatarUrl == null ||
-                                !participant.avatarUrl!.startsWith('http')
-                            ? null
-                            : NetworkImage(participant.avatarUrl!),
-                        child: participant.avatarUrl != null &&
-                                !participant.avatarUrl!.startsWith('http')
-                            ? Text(participant.avatarUrl!)
-                            : participant.avatarUrl == null
-                            ? Text(participant.nickname.isEmpty
-                                ? '?'
-                                : participant.nickname[0].toUpperCase())
-                            : null,
-                      ),
-                      title: Text(participant.nickname),
-                    )),
+              Expanded(
+                child: Text('Participants', style: theme.textTheme.titleLarge),
+              ),
+              Chip(label: Text('${participants.length}')),
             ],
           ),
-        ),
-      );
+          const Divider(),
+          if (participants.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: Text('Waiting for people to join…')),
+            )
+          else
+            ...participants.map(
+              (participant) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundImage:
+                      participant.avatarUrl == null ||
+                          !participant.avatarUrl!.startsWith('http')
+                      ? null
+                      : NetworkImage(participant.avatarUrl!),
+                  child:
+                      participant.avatarUrl != null &&
+                          !participant.avatarUrl!.startsWith('http')
+                      ? Text(participant.avatarUrl!)
+                      : participant.avatarUrl == null
+                      ? Text(
+                          participant.nickname.isEmpty
+                              ? '?'
+                              : participant.nickname[0].toUpperCase(),
+                        )
+                      : null,
+                ),
+                title: Text(participant.nickname),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 
   Widget _activeSlide(ThemeData theme) {
     final slide = _session?.currentSlide;
@@ -365,110 +412,155 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
         constraints: const BoxConstraints(maxWidth: 1180),
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(children: [
-            Row(children: [
-              Text('Slide ${currentIndex < 0 ? 1 : currentIndex + 1} of ${slides.length}', style: theme.textTheme.titleMedium),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Previous slide',
-                onPressed: currentIndex > 0 ? () => _selectSlide(slides[currentIndex - 1]) : null,
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              IconButton(
-                tooltip: 'Next slide',
-                onPressed: currentIndex >= 0 && currentIndex < slides.length - 1
-                    ? () => _selectSlide(slides[currentIndex + 1])
-                    : null,
-                icon: const Icon(Icons.arrow_forward_rounded),
-              ),
-            ]),
-            if (slides.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 44,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: slides.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) => ChoiceChip(
-                    label: Text('Slide ${index + 1}'),
-                    selected: slides[index].id == slide.id,
-                    onSelected: (_) => _selectSlide(slides[index]),
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Expanded(child: Row(children: [
-              Expanded(child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(40),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  Row(children: [
-                    Icon(Icons.circle, size: 12, color: theme.colorScheme.error),
-                    const SizedBox(width: 8),
-                    Text('LIVE', style: theme.textTheme.labelLarge),
-                    const Spacer(),
-                    Text(slide.type.replaceAll('_', ' ').toUpperCase(),
-                        style: theme.textTheme.labelLarge),
-                  ]),
-                  const SizedBox(height: 42),
-                  Text(slide.question,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineLarge),
-                  const SizedBox(height: 32),
-                  if (slide.configuration['options'] is List)
-                    ...((slide.configuration['options'] as List).asMap().entries.map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Card(
-                              child: ListTile(
-                                leading: CircleAvatar(child: Text('${entry.key + 1}')),
-                                title: Text(entry.value.toString()),
-                              ),
-                            ),
-                          ),
-                        )),
+                  Text(
+                    'Slide ${currentIndex < 0 ? 1 : currentIndex + 1} of ${slides.length}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Previous slide',
+                    onPressed: currentIndex > 0
+                        ? () => _selectSlide(slides[currentIndex - 1])
+                        : null,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Next slide',
+                    onPressed:
+                        currentIndex >= 0 && currentIndex < slides.length - 1
+                        ? () => _selectSlide(slides[currentIndex + 1])
+                        : null,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                  ),
                 ],
               ),
-            ),
-          )),
-              if (_showChat) ...[
-                const SizedBox(width: 16),
+              if (slides.isNotEmpty) ...[
+                const SizedBox(height: 8),
                 SizedBox(
-                  width: 280,
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Chat', style: theme.textTheme.titleLarge),
-                          const Divider(),
-                          Expanded(
-                            child: _session!.messages.isEmpty
-                                ? const Center(child: Text('No messages yet.'))
-                                : ListView(
-                                    children: _session!.messages
-                                        .map((message) => ListTile(
-                                              contentPadding: EdgeInsets.zero,
-                                              title: Text(message.name),
-                                              subtitle: Text(message.content),
-                                            ))
-                                        .toList(),
-                                  ),
-                          ),
-                        ],
-                      ),
+                  height: 44,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: slides.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) => ChoiceChip(
+                      label: Text('Slide ${index + 1}'),
+                      selected: slides[index].id == slide.id,
+                      onSelected: (_) => _selectSlide(slides[index]),
                     ),
                   ),
                 ),
               ],
-            ])),
-          ]),
+              const SizedBox(height: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(40),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.circle,
+                                    size: 12,
+                                    color: theme.colorScheme.error,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'LIVE',
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    slide.type
+                                        .replaceAll('_', ' ')
+                                        .toUpperCase(),
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 42),
+                              Text(
+                                slide.question,
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.headlineLarge,
+                              ),
+                              const SizedBox(height: 32),
+                              if (slide.configuration['options'] is List)
+                                ...((slide.configuration['options'] as List)
+                                    .asMap()
+                                    .entries
+                                    .map(
+                                      (entry) => Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 10,
+                                        ),
+                                        child: Card(
+                                          child: ListTile(
+                                            leading: CircleAvatar(
+                                              child: Text('${entry.key + 1}'),
+                                            ),
+                                            title: Text(entry.value.toString()),
+                                          ),
+                                        ),
+                                      ),
+                                    )),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_showChat) ...[
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 280,
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Chat', style: theme.textTheme.titleLarge),
+                                const Divider(),
+                                Expanded(
+                                  child: _session!.messages.isEmpty
+                                      ? const Center(
+                                          child: Text('No messages yet.'),
+                                        )
+                                      : ListView(
+                                          children: _session!.messages
+                                              .map(
+                                                (message) => ListTile(
+                                                  contentPadding:
+                                                      EdgeInsets.zero,
+                                                  title: Text(message.name),
+                                                  subtitle: Text(
+                                                    message.content,
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -480,27 +572,34 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
     required String title,
     required String subtitle,
     required Color color,
-  }) =>
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 64, color: color),
-              const SizedBox(height: 18),
-              Text(title, textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              Text(subtitle, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-              if (title == 'Session ended') ...[
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: () => context.go('/presentations'),
-                  child: const Text('Back to presentations'),
-                ),
-              ],
-            ],
+  }) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 64, color: color),
+          const SizedBox(height: 18),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium,
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge,
+          ),
+          if (title == 'Session ended') ...[
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => context.go('/presentations'),
+              child: const Text('Back to presentations'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }

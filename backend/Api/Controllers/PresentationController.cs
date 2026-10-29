@@ -4,6 +4,8 @@ using BusinessObjects.DTOs.Presentations;
 using BusinessObjects.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using API.Hubs;
 using Microsoft.EntityFrameworkCore;
 using BusinessObjects.Enums;
 using System.Security.Cryptography;
@@ -18,14 +20,17 @@ namespace API.Controllers
 		private readonly IPresentationService _presentationService;
 		private readonly IContextService _contextService;
 		private readonly ILiveSessionService _liveSessionService;
+		private readonly IHubContext<LiveSessionHub> _liveHub;
 		public PresentationController(
 			IPresentationService presentationService,
 			IContextService contextService,
-			ILiveSessionService liveSessionService)
+			ILiveSessionService liveSessionService,
+			IHubContext<LiveSessionHub> liveHub)
 		{
 			_presentationService = presentationService;
 			_contextService = contextService;
 			_liveSessionService = liveSessionService;
+			_liveHub = liveHub;
 		}
 
 		[HttpGet]
@@ -132,6 +137,10 @@ namespace API.Controllers
 
 			if (presentation == null) return NotFound();
 
+			// Read the current persisted slide rows directly for the immutable session snapshot.
+			presentation.Slides = await _presentationService.GetSlidesAsync(id, cancellationToken);
+			presentation.Slides = presentation.Slides.OrderBy(slide => slide.Order).ToList();
+
 			var session = await _liveSessionService.StartSessionAsync(presentation, cancellationToken);
 
 			return Ok(session);
@@ -147,6 +156,7 @@ namespace API.Controllers
 			if (activeSession == null || activeSession.Id != sessionId) return NotFound();
 
 			await _liveSessionService.EndSessionAsync(sessionId, cancellationToken);
+			await _liveHub.Clients.Group(LiveSessionHub.GroupName(sessionId)).SendAsync("SessionChanged", cancellationToken);
 			return NoContent();
 		}
 
@@ -184,6 +194,7 @@ namespace API.Controllers
 				return BadRequest("Add at least one slide before starting the session.");
 
 			await _liveSessionService.ActivateSessionAsync(sessionId, firstSlide.Id, cancellationToken);
+			await _liveHub.Clients.Group(LiveSessionHub.GroupName(sessionId)).SendAsync("SessionChanged", cancellationToken);
 
 			return Ok();
 		}
@@ -203,6 +214,7 @@ namespace API.Controllers
 				return NotFound();
 
 			await _liveSessionService.ActivateSessionAsync(sessionId, slideId, cancellationToken);
+			await _liveHub.Clients.Group(LiveSessionHub.GroupName(sessionId)).SendAsync("SessionChanged", cancellationToken);
 			
 			return Ok();
 		}
