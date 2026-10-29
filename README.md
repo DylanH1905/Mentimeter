@@ -24,7 +24,7 @@ Dự án tập trung khai thác tối đa năng lực phần cứng và thói qu
 
 ## 📱 Danh sách Features & Màn hình chi tiết (23 Màn hình)
 
-Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3 – 5 màn hình/thành viên** (hỗ trợ nhóm từ 2 đến 5 người).
+Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3 – 5 màn hình/thành viên**.
 
 ### 🔐 Module 1: Authentication & User Profile (5 màn hình)
 - [X] `LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
@@ -41,14 +41,14 @@ Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3
 - [X] `SlideReorderPage`: Kéo thả sắp xếp thứ tự slide, preview trước khi bắt đầu live.
 
 ### 🙋 Module 3: Participant Experience (5 màn hình)
-- [ ] `JoinSessionPage`: Nhập mã PIN hoặc **quét mã QR bằng Camera** để vào phòng.
-- [ ] `ParticipantLobbyPage`: Màn hình chờ host bắt đầu, nhập nickname và chọn avatar biểu cảm.
+- [X] `JoinSessionPage`: Nhập mã PIN hoặc **quét mã QR bằng Camera** để vào phòng.
+- [X] `ParticipantLobbyPage`: Màn hình chờ host bắt đầu, nhập nickname và chọn avatar biểu cảm.
 - [ ] `ActiveVotePage`: Màn hình tương tác chọn đáp án, nhập chữ, kéo thang điểm theo thời gian thực.
 - [ ] `LiveFeedbackPage`: Màn hình nhận kết quả cá nhân (Đúng/Sai, điểm số, thứ hạng tức thời).
 - [ ] `AudienceQnAPage`: Màn hình gửi câu hỏi ẩn danh và upvote câu hỏi hay.
 
 ### 🎙️ Module 4: Live Host Controller (4 màn hình)
-- [ ] `HostSessionControllerPage`: Bảng điều khiển live (Chuyển slide, khóa/mở nhận câu trả lời, show kết quả).
+- [X] `HostSessionControllerPage`: Bảng điều khiển live (Chuyển slide, khóa/mở nhận câu trả lời, show kết quả).
 - [ ] `SpeakerNotesTimerPage`: Đồng hồ bấm giờ đếm ngược và hiển thị ghi chú riêng cho diễn giả.
 - [ ] `LiveLeaderboardPage`: Màn hình bảng vàng / xếp hạng top điểm số sau mỗi câu hỏi.
 - [ ] `QnAModerationPage`: Duyệt, ghim hoặc đánh dấu đã trả lời cho các câu hỏi từ khán giả.
@@ -58,28 +58,6 @@ Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3
 - [ ] `SessionOverviewPage`: Báo cáo tổng quan (lượng người tham gia, tỷ lệ hoàn thành, thời lượng).
 - [ ] `QuestionDetailChartPage`: Biểu đồ chi tiết kết quả từng câu hỏi (Bar Chart, Pie Chart, Word Cloud).
 - [ ] `ExportSharePage`: Xuất dữ liệu báo cáo (PDF / Excel) và chia sẻ link kết quả.
-
----
-
-## 👥 Phương án phân chia công việc (Work Breakdown)
-
-### Kịch bản nhóm 2 người (~9 - 11 màn hình/người):
-- **Thành viên 1:** Module 1 (`authentication`) + Module 2 (`presentation`).
-- **Thành viên 2:** Module 3 (`participant`) + Module 4 (`host_controller`) + Module 5 (`reports_analytics`).
-
-### Kịch bản nhóm 3 - 4 người:
-- **Thành viên 1:** Module 1 (`authentication`) + Module 5 (`reports_analytics`).
-- **Thành viên 2:** Module 2 (`presentation`).
-- **Thành viên 3:** Module 3 (`participant`).
-- **Thành viên 4 (nếu có):** Module 4 (`host_controller`).
-
-### Kịch bản nhóm tối đa 5 người (4 - 5 màn hình/người):
-- **Member 1:** Module 1 — `authentication` (5 màn).
-- **Member 2:** Module 2 — `presentation` (5 màn).
-- **Member 3:** Module 3 — `participant` (5 màn).
-- **Member 4:** Module 4 — `host_controller` (4 màn).
-- **Member 5:** Module 5 — `reports_analytics` (4 màn).
-
 ---
 
 ## 🏗️ Kiến trúc thư mục (Clean Architecture)
