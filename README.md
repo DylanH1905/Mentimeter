@@ -24,8 +24,6 @@ Dự án tập trung khai thác tối đa năng lực phần cứng và thói qu
 
 ## 📱 Danh sách Features & Màn hình chi tiết (23 Màn hình)
 
-Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3 – 5 màn hình/thành viên**.
-
 ### 🔐 Module 1: Authentication & User Profile (5 màn hình)
 - [X] `LoginPage`: Đăng nhập bằng Email/Password hoặc Google Sign-in. 
 - [X] `RegisterPage`: Đăng ký tài khoản mới và xác thực thông tin.
@@ -61,8 +59,6 @@ Dự án được phân chia thành 5 Modules chính, đáp ứng tiêu chí **3
 ---
 
 ## 🏗️ Kiến trúc thư mục (Clean Architecture)
-
-Cấu trúc mã nguồn trong thư mục `lib/` áp dụng Feature-first Clean Architecture tường minh theo từng nghiệp vụ:
 
 ```text
 lib/
@@ -115,4 +111,3 @@ lib/
   ```bash
   dart run build_runner build --delete-conflicting-outputs
   ```
-

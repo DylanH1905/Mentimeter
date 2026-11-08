@@ -20,6 +20,7 @@ namespace API.Extensions
 			app.UseAuthentication();
 			app.UseAuthorization();
 
+			app.UseDefaultFiles();
 			app.UseStaticFiles();
 			
 			app.MapControllers();

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/configs/environment.dart';
 import '../../data/api/live_api.dart';
 import '../../../../core/network/live_session_connection.dart';
 import '../../domain/entities/live_entity.dart';
@@ -305,8 +306,9 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
 
   Widget _participantInviteCard(ThemeData theme, String pin) {
     if (pin.isEmpty) return const SizedBox.shrink();
-    final link = Uri.base
+    final link = Environment.instance.webBaseUri
         .replace(
+          path: '/',
           queryParameters: const {},
           fragment: '/live/${Uri.encodeComponent(pin)}',
         )

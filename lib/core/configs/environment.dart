@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 class Environment {
@@ -15,6 +16,16 @@ class Environment {
 
   bool get isInitialized => _isInitialized;
 
+  Uri get webBaseUri {
+    final apiUri = Uri.parse(baseUrl);
+    if (!apiUri.hasAuthority ||
+        (apiUri.scheme != 'http' && apiUri.scheme != 'https')) {
+      throw StateError('The API base URL must be an absolute HTTP(S) URL.');
+    }
+
+    return apiUri.replace(path: '/', queryParameters: const {}, fragment: null);
+  }
+
   Future<void> initialize({String env = 'dev'}) async {
     final effectiveEnv = env.isEmpty ? 'dev' : env;
     final configPath = 'assets/config/appsettings.$effectiveEnv.json';
@@ -28,7 +39,9 @@ class Environment {
 
       flavor = jsonMap['flavor']?.toString() ?? effectiveEnv;
       baseUrl = apiConfig['baseUrl']?.toString() ?? _defaultBaseUrl;
-      timeout = (apiConfig['timeoutSeconds'] ?? apiConfig['timeout'] ?? 30) as int? ?? 30;
+      timeout =
+          (apiConfig['timeoutSeconds'] ?? apiConfig['timeout'] ?? 30) as int? ??
+          30;
       _isInitialized = true;
     } catch (_) {
       flavor = effectiveEnv;

@@ -4,6 +4,24 @@ TITLE Run Flutter, .NET Backend and Ngrok
 REM Get the directory containing this .bat file
 cd /d "%~dp0"
 
+REM Build Flutter Web into the backend's static file directory
+echo.
+echo Building Flutter Web for Ngrok access...
+call flutter build web --release
+if errorlevel 1 (
+    echo [ERROR] Flutter Web build failed.
+    pause
+    exit /b 1
+)
+
+if not exist "backend\Api\wwwroot" mkdir "backend\Api\wwwroot"
+robocopy "build\web" "backend\Api\wwwroot" /E /NFL /NDL /NJH /NJS /NC /NS
+if errorlevel 8 (
+    echo [ERROR] Could not copy Flutter Web files to the backend.
+    pause
+    exit /b 1
+)
+
 echo ==========================================
 echo       MENTIMETER - DEVELOPMENT
 echo ==========================================

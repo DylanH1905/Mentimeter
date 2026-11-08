@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
 import 'package:mentimeter/features/authentication/presentation/providers/forgot_password_provider.dart';
 import 'package:mentimeter/features/authentication/presentation/widgets/fogot_password/button.dart';
