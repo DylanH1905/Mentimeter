@@ -1,0 +1,40 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+
+class Environment {
+  static const String _defaultBaseUrl = 'http://localhost:5180/api';
+
+  static final Environment instance = Environment._internal();
+
+  Environment._internal();
+
+  String flavor = 'dev';
+  String baseUrl = _defaultBaseUrl;
+  int timeout = 30;
+  bool _isInitialized = false;
+
+  bool get isInitialized => _isInitialized;
+
+  Future<void> initialize({String env = 'dev'}) async {
+    final effectiveEnv = env.isEmpty ? 'dev' : env;
+    final configPath = 'assets/config/appsettings.$effectiveEnv.json';
+
+    try {
+      final String jsonString = await rootBundle.loadString(configPath);
+      final Map<String, dynamic> jsonMap = json.decode(jsonString);
+      final apiConfig = jsonMap['api'] is Map<String, dynamic>
+          ? jsonMap['api'] as Map<String, dynamic>
+          : <String, dynamic>{};
+
+      flavor = jsonMap['flavor']?.toString() ?? effectiveEnv;
+      baseUrl = apiConfig['baseUrl']?.toString() ?? _defaultBaseUrl;
+      timeout = (apiConfig['timeoutSeconds'] ?? apiConfig['timeout'] ?? 30) as int? ?? 30;
+      _isInitialized = true;
+    } catch (_) {
+      flavor = effectiveEnv;
+      baseUrl = _defaultBaseUrl;
+      timeout = 30;
+      _isInitialized = false;
+    }
+  }
+}

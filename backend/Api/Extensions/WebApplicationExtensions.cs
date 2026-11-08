@@ -8,8 +8,12 @@ namespace API.Extensions
 	{
 		public static WebApplication UseApiConfiguration(this WebApplication app)
 		{
+			app.UseMiddleware<GlobalExceptionMiddleware>();
+
 			app.UseSwagger();
 			app.UseSwaggerUI();
+
+			app.UseRouting();
 
 			app.UseCors(CorsConfiguration.PolicyName);
 
@@ -17,8 +21,6 @@ namespace API.Extensions
 			app.UseAuthorization();
 
 			app.UseStaticFiles();
-
-			app.UseMiddleware<GlobalExceptionMiddleware>();
 			
 			app.MapControllers();
 			app.MapHub<LiveSessionHub>("/liveHub");

@@ -39,28 +39,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         '/reset-password',
       };
 
+      final publicRoutes = {'/', '/join'};
+
+      final isLiveRoute = location.startsWith('/live/');
+
       if (isLoggedIn && guestOnlyRoutes.contains(location)) {
         return '/';
       }
-      if (!isLoggedIn && location == '/profile') {
-        return '/';
+
+      if (!isLoggedIn && !guestOnlyRoutes.contains(location) && !publicRoutes.contains(location) && !isLiveRoute) {
+        return '/login';
       }
 
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const HomePage(),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const HomePage()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginPage(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordPage(),
@@ -78,9 +77,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/live/:pin',
-        builder: (context, state) => ParticipantProfileSetupPage(
-          pin: state.pathParameters['pin'] ?? '',
-        ),
+        builder: (context, state) =>
+            ParticipantProfileSetupPage(pin: state.pathParameters['pin'] ?? ''),
       ),
       GoRoute(
         path: '/profile',

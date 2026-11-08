@@ -1,4 +1,3 @@
-import 'package:mentimeter/core/network/api_client.dart';
 import 'package:mentimeter/core/network/base_api.dart';
 
 import '../models/slide_model.dart';

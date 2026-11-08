@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:mentimeter/core/configs/environment.dart';
+import 'package:mentimeter/core/storage/token_storage.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
-import '../constants/api_constants.dart';
-import '../storage/token_storage.dart';
 
 /// SignalR subscription for one live session. Events invalidate the local
 /// session snapshot; REST remains the source of truth for reconnect recovery.
@@ -22,8 +22,10 @@ class LiveSessionConnection {
     await disconnect();
     _pin = pin;
 
-    final apiUri = Uri.parse(apiBaseUrl);
-    final hubUri = apiUri.replace(path: apiUri.path.replaceFirst(RegExp(r'/api/?$'), '/liveHub'));
+    final apiUri = Uri.parse(Environment.instance.baseUrl);
+    final hubUri = apiUri.replace(
+      path: apiUri.path.replaceFirst(RegExp(r'/api/?$'), '/liveHub'),
+    );
     final connection = HubConnectionBuilder()
         .withUrl(
           hubUri.toString(),

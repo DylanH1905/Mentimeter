@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mentimeter/core/themes/app_colors.dart';
+import 'package:mentimeter/features/authentication/presentation/providers/auth_provider.dart';
 
-class HomeCta extends StatelessWidget {
+class HomeCta extends ConsumerWidget {
   const HomeCta({
     super.key,
     required this.icon,
@@ -18,8 +20,23 @@ class HomeCta extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authControllerProvider);
+
+    if (auth.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.paper,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final colors = auth.isAuthenticated
+        ? Theme.of(context).colorScheme
+        : ColorScheme.fromSeed(
+            seedColor: AppColors.green,
+            brightness: Brightness.light,
+          );
+
     return Material(
       color: colors.surface,
       borderRadius: BorderRadius.circular(16),
@@ -33,7 +50,7 @@ class HomeCta extends StatelessWidget {
             border: Border.all(color: colors.outlineVariant),
             boxShadow: [
               BoxShadow(
-                color: Theme.of(context).brightness == Brightness.dark
+                color: colors.brightness == Brightness.dark
                     ? Colors.transparent
                     : AppColors.shadow,
                 blurRadius: 12,

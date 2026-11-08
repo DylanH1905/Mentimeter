@@ -23,7 +23,7 @@ builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
 builder.Services.AddApplicationServices();
 
 // CORS
-builder.Services.AddCorsConfiguration();
+builder.Services.AddCorsConfiguration(builder.Configuration);
 
 // Authentication & Authorization
 builder.Services.AddJwtAuthentication(builder.Configuration);

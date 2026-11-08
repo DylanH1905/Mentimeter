@@ -4,14 +4,16 @@
 	{
 		public const string PolicyName = "Client";
 
-		public static IServiceCollection AddCorsConfiguration(this IServiceCollection services)
+		public static IServiceCollection AddCorsConfiguration(this IServiceCollection services, IConfiguration configuration)
 		{
 			services.AddCors(options =>
 			{
 				options.AddPolicy(PolicyName, policy =>
 				{
 					policy
-						.WithOrigins("http://localhost:5678")
+						.WithOrigins(
+							configuration.GetSection("ClientAppOrigins").Get<string[]>() ?? Array.Empty<string>()
+						)
 						.AllowAnyHeader()
 						.AllowAnyMethod()
 						.AllowCredentials();
