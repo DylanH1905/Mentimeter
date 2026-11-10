@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'presentation_dashboard_item.dart';
 
@@ -38,7 +39,15 @@ class PresentationDashboardSidebar extends StatelessWidget {
       children: [
         const _SidebarLabel('WORKSPACE'),
         for (final folder in folders) _folderTile(context, folder),
-        const SizedBox(height: 25),
+        const SizedBox(height: 20),
+        const _SidebarLabel('INSIGHTS'),
+        _navTile(
+          context,
+          icon: Icons.analytics_outlined,
+          label: 'Reports & History',
+          onTap: () => context.push('/reports'),
+        ),
+        const SizedBox(height: 20),
         const _SidebarLabel('TAGS'),
         for (final tag in tags) _tagTile(context, tag),
         const Spacer(),
@@ -51,6 +60,46 @@ class PresentationDashboardSidebar extends StatelessWidget {
       ],
     ),
   );
+
+  Widget _navTile(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: colors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: colors.onSurfaceVariant),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _folderTile(BuildContext context, String folder) {
     final colors = Theme.of(context).colorScheme;

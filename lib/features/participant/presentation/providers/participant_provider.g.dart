@@ -42,7 +42,7 @@ final class ParticipantSessionProvider
 }
 
 String _$participantSessionHash() =>
-    r'4c04b3a8e2eb6095d2307bb8713aa1a7f27daad7';
+    r'72c831a0970fdf87e8fcc4393f61e686db565984';
 
 abstract class _$ParticipantSession extends $Notifier<ParticipantSessionState> {
   ParticipantSessionState build();

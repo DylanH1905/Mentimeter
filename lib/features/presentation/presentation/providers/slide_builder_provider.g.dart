@@ -45,7 +45,7 @@ final class SlideBuilderControllerProvider
 }
 
 String _$slideBuilderControllerHash() =>
-    r'e3414f5825a39fb827d779f8f713d988c7c38e09';
+    r'146c3d658e7feb54144d19458443db9bf1b34b9e';
 
 /// Shared editing context and autosave operations for the slide builder.
 

@@ -595,9 +595,28 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
           ),
           if (title == 'Session ended') ...[
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => context.go('/presentations'),
-              child: const Text('Back to presentations'),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.sessionId != null) ...[
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF426B4A),
+                    ),
+                    onPressed: () => context.go(
+                      '/reports/sessions/${widget.sessionId}',
+                      extra: widget.presentationName,
+                    ),
+                    icon: const Icon(Icons.analytics_rounded),
+                    label: const Text('View Session Report'),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                OutlinedButton(
+                  onPressed: () => context.go('/presentations'),
+                  child: const Text('Back to presentations'),
+                ),
+              ],
             ),
           ],
         ],
