@@ -22,6 +22,7 @@ class SlideBuilderController extends _$SlideBuilderController {
   final Set<Future<void>> _pendingOperations = {};
   int _mutationFailureVersion = 0;
   int _loadGeneration = 0;
+  bool _slidesLoaded = false;
 
   final question = TextEditingController();
   final options = <TextEditingController>[];
@@ -51,6 +52,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     final generation = ++_loadGeneration;
     _saveTimer?.cancel();
     presentationId = id;
+    _slidesLoaded = false;
     slides.clear();
     currentSlide = 0;
     _setDefaultSlideFields();
@@ -67,6 +69,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     try {
       final existing = await _enqueueApi(() => _api.fetchSlides(id!));
       if (generation != _loadGeneration) return;
+      _slidesLoaded = true;
       slides
         ..clear()
         ..addAll(existing.map(_fromModel));
@@ -236,10 +239,12 @@ class SlideBuilderController extends _$SlideBuilderController {
 
   void storeCurrentSlide() {
     if (slides.isNotEmpty && currentSlide < slides.length) {
-      final snapshot = _capture()
-        ..['id'] = slides[currentSlide]['id']
-        ..['order'] = currentSlide;
-      slides[currentSlide] = snapshot;
+      final current = slides[currentSlide];
+      current.addAll(
+        _capture()
+          ..['id'] = current['id']
+          ..['order'] = currentSlide,
+      );
     }
   }
 
@@ -468,6 +473,12 @@ class SlideBuilderController extends _$SlideBuilderController {
   /// Wait for outstanding editor mutations, then persist every remaining slide
   /// before creating a live-session snapshot.
   Future<void> saveAllSlides() async {
+    if (!_slidesLoaded) {
+      throw StateError(
+        'Could not load presentation slides. Reload the editor before starting.',
+      );
+    }
+
     final failureVersion = _mutationFailureVersion;
     _saveTimer?.cancel();
     storeCurrentSlide();
