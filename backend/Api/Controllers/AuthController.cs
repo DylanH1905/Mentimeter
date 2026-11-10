@@ -113,5 +113,12 @@ namespace API.Controllers
 				Message = "Your password has been reset successfully."
 			});
 		}
+
+
+		[HttpGet("ping")]
+		public IActionResult Ping()
+		{
+			return Ok(new { Message = "Pong" });
+		}
 	}
 }

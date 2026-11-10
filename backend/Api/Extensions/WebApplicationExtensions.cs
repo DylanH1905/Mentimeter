@@ -16,8 +16,9 @@ namespace API.Extensions
 			app.UseRouting();
 
 			app.UseCors(CorsConfiguration.PolicyName);
+            
 
-			app.UseAuthentication();
+            app.UseAuthentication();
 			app.UseAuthorization();
 
 			app.UseDefaultFiles();
@@ -25,6 +26,8 @@ namespace API.Extensions
 			
 			app.MapControllers();
 			app.MapHub<LiveSessionHub>("/liveHub");
+			
+			app.MapReverseProxy();
 
 			return app;
 		}

@@ -1,68 +1,54 @@
+
 @echo off
-TITLE Run Flutter, .NET Backend and Ngrok
+TITLE Run Mentimeter - Flutter, .NET Backend and Cloudflare
 
 REM Get the directory containing this .bat file
 cd /d "%~dp0"
-
-REM Build Flutter Web into the backend's static file directory
-echo.
-echo Building Flutter Web for Ngrok access...
-call flutter build web --release
-if errorlevel 1 (
-    echo [ERROR] Flutter Web build failed.
-    pause
-    exit /b 1
-)
-
-if not exist "backend\Api\wwwroot" mkdir "backend\Api\wwwroot"
-robocopy "build\web" "backend\Api\wwwroot" /E /NFL /NDL /NJH /NJS /NC /NS
-if errorlevel 8 (
-    echo [ERROR] Could not copy Flutter Web files to the backend.
-    pause
-    exit /b 1
-)
 
 echo ==========================================
 echo       MENTIMETER - DEVELOPMENT
 echo ==========================================
 
 REM ==========================================
-REM 1. Check and start Ngrok
+REM 1. Start Flutter Web Server
 REM ==========================================
 
 echo.
-echo Checking Ngrok...
+echo Starting Flutter Web Server on port 5678...
 
-REM Check if Ngrok process is already running
-tasklist /FI "IMAGENAME eq ngrok.exe" 2>NUL | find /I "ngrok.exe" >NUL
+start "Flutter Web" /D "%~dp0" cmd /k "flutter run -d web-server --web-hostname 127.0.0.1 --web-port 5678 --no-web-resources-cdn"
 
-if %ERRORLEVEL% EQU 0 (
-    echo Ngrok is already running.
-) else (
-    echo Starting Ngrok tunnel...
-    start "Ngrok Tunnel" cmd /k "ngrok http --domain archoplasmic-dentiled-toshiko.ngrok-free.dev 5180"
-)
+echo Waiting for Flutter Web Server...
+
+:WAIT_FLUTTER
+timeout /t 2 /nobreak >nul
+powershell -NoProfile -Command "if (Test-NetConnection 127.0.0.1 -Port 5678 -InformationLevel Quiet) { exit 0 } else { exit 1 }"
+
+if errorlevel 1 goto WAIT_FLUTTER
+
+echo Flutter Web Server is ready!
 
 REM ==========================================
 REM 2. Start .NET Backend
 REM ==========================================
 
 echo.
-echo Starting .NET Backend API...
+echo Starting .NET Backend API on port 5180...
 
-start "Backend API" cmd /k "cd /d "%~dp0backend" && dotnet run --project API"
+start "Backend API" /D "%~dp0backend" cmd /k "set ASPNETCORE_URLS=http://localhost:5180 && dotnet run --project API"
+
+echo Waiting for Backend API...
+
+:WAIT_API
+timeout /t 2 /nobreak >nul
+powershell -NoProfile -Command "if (Test-NetConnection 127.0.0.1 -Port 5180 -InformationLevel Quiet) { exit 0 } else { exit 1 }"
+
+if errorlevel 1 goto WAIT_API
+
+echo Backend API is ready!
 
 REM ==========================================
-REM 3. Start Flutter Web
-REM ==========================================
-
-echo.
-echo Starting Flutter Chrome App on port 5678...
-
-start "Flutter Web" cmd /k "cd /d "%~dp0" && flutter run -d chrome --web-port=5678 --no-web-resources-cdn"
-
-REM ==========================================
-REM 4. Check and Start Flutter Android
+REM 3. Start Flutter Android
 REM ==========================================
 
 echo.
@@ -72,7 +58,7 @@ flutter devices | findstr /C:"23090RA98G" >nul
 
 if %ERRORLEVEL% EQU 0 (
     echo Android device found. Starting Flutter Mobile...
-    start "Flutter Mobile App" cmd /k "cd /d "%~dp0" && flutter run -d 23090RA98G"
+    start "Flutter Mobile App" /D "%~dp0" cmd /k "flutter run -d 23090RA98G"
 ) else (
     echo [WARNING] Device 23090RA98G not connected.
     echo Skipping Flutter Mobile App.

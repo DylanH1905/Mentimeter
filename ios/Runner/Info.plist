@@ -16,6 +16,8 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>mentimeter</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select images to use as answer options.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

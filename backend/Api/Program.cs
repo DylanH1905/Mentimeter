@@ -25,6 +25,11 @@ builder.Services.AddApplicationServices();
 // CORS
 builder.Services.AddCorsConfiguration(builder.Configuration);
 
+// Proxy
+builder.Services.AddReverseProxy().LoadFromConfig(
+	builder.Configuration.GetSection("ReverseProxy")
+);
+
 // Authentication & Authorization
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
@@ -34,33 +39,33 @@ builder.Services.AddSwaggerConfiguration();
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("Smtp"));
 
 builder.Services.AddSingleton(builder.Configuration
-        .GetSection("Smtp")
-        .Get<SmtpSettings>()!);
+		.GetSection("Smtp")
+		.Get<SmtpSettings>()!);
 
 builder.Services
-    .AddOptions<SuperAdminSettings>()
-    .Bind(builder.Configuration.GetSection(SuperAdminSettings.SectionName))
-    .Validate(
-        x => !string.IsNullOrWhiteSpace(x.Name),
-        "SuperAdmin:Name is required.")
-    .Validate(
-        x => !string.IsNullOrWhiteSpace(x.Email),
-        "SuperAdmin:Email is required.")
-    .Validate(
-        x => !string.IsNullOrWhiteSpace(x.Password),
-        "SuperAdmin:Password is required.")
-    .ValidateOnStart();
+	.AddOptions<SuperAdminSettings>()
+	.Bind(builder.Configuration.GetSection(SuperAdminSettings.SectionName))
+	.Validate(
+		x => !string.IsNullOrWhiteSpace(x.Name),
+		"SuperAdmin:Name is required.")
+	.Validate(
+		x => !string.IsNullOrWhiteSpace(x.Email),
+		"SuperAdmin:Email is required.")
+	.Validate(
+		x => !string.IsNullOrWhiteSpace(x.Password),
+		"SuperAdmin:Password is required.")
+	.ValidateOnStart();
 
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var services = scope.ServiceProvider;
+	var services = scope.ServiceProvider;
 
-    var context = services.GetRequiredService<AppDbContext>();
-    var settings = services.GetRequiredService<IOptions<SuperAdminSettings>>();
+	var context = services.GetRequiredService<AppDbContext>();
+	var settings = services.GetRequiredService<IOptions<SuperAdminSettings>>();
 
-    await DBSeeder.SeedAsync(context, settings);
+	await DBSeeder.SeedAsync(context, settings);
 }
 
 // HTTP pipeline

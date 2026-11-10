@@ -10,6 +10,7 @@ import '../../data/api/live_api.dart';
 import '../../../../core/network/live_session_connection.dart';
 import '../../domain/entities/live_entity.dart';
 import '../../../presentation/data/models/slide_model.dart';
+import '../../../presentation/presentation/widgets/question_countdown.dart';
 
 class HostSessionControllerPage extends StatefulWidget {
   const HostSessionControllerPage({
@@ -495,13 +496,36 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.headlineLarge,
                               ),
+                              if ((slide.configuration['questionTimeSeconds']
+                                          as int? ??
+                                      0) >
+                                  0) ...[
+                                const SizedBox(height: 20),
+                                Center(
+                                  child: QuestionCountdown(
+                                    key: ValueKey(slide.id),
+                                    durationInSeconds:
+                                        slide.configuration[
+                                                'questionTimeSeconds']
+                                            as int,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 32),
                               if (slide.configuration['options'] is List)
                                 ...((slide.configuration['options'] as List)
                                     .asMap()
                                     .entries
-                                    .map(
-                                      (entry) => Padding(
+                                    .map((entry) {
+                                      final imageUrls =
+                                          slide.configuration['optionImageUrls']
+                                              as List? ??
+                                          const [];
+                                      final imageUrl =
+                                          entry.key < imageUrls.length
+                                          ? imageUrls[entry.key]
+                                          : null;
+                                      return Padding(
                                         padding: const EdgeInsets.only(
                                           bottom: 10,
                                         ),
@@ -511,10 +535,32 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
                                               child: Text('${entry.key + 1}'),
                                             ),
                                             title: Text(entry.value.toString()),
+                                            subtitle:
+                                                imageUrl is String &&
+                                                    imageUrl.isNotEmpty
+                                                ? Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                          top: 8,
+                                                        ),
+                                                    child: Image.network(
+                                                      imageUrl,
+                                                      height: 100,
+                                                      fit: BoxFit.contain,
+                                                      alignment:
+                                                          Alignment.centerLeft,
+                                                      errorBuilder: (_, _, _) =>
+                                                          const Icon(
+                                                            Icons
+                                                                .broken_image_outlined,
+                                                          ),
+                                                    ),
+                                                  )
+                                                : null,
                                           ),
                                         ),
-                                      ),
-                                    )),
+                                      );
+                                    })),
                             ],
                           ),
                         ),

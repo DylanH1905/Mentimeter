@@ -25,7 +25,11 @@ class SlideBuilderController extends _$SlideBuilderController {
 
   final question = TextEditingController();
   final options = <TextEditingController>[];
+  List<String> optionImageUrls = [];
+  List<int> correctOptions = [];
+  int points = 1;
   bool allowMultiple = false;
+  bool awardSpeedBonus = false;
   bool showResults = true;
   bool showLabels = true;
   int scaleMin = 1;
@@ -33,6 +37,7 @@ class SlideBuilderController extends _$SlideBuilderController {
   String scaleStyle = 'Numbers';
   int maxWordResponses = 3;
   String answerLength = 'Long (up to 500 characters)';
+  int questionTimeSeconds = 0;
 
   @override
   int build() {
@@ -96,7 +101,11 @@ class SlideBuilderController extends _$SlideBuilderController {
         TextEditingController(text: 'Time to focus'),
         TextEditingController(text: 'A great team'),
       ]);
+    optionImageUrls = List<String>.filled(options.length, '');
+    correctOptions = [];
+    points = 1;
     allowMultiple = false;
+    awardSpeedBonus = false;
     showResults = true;
     showLabels = true;
     scaleMin = 1;
@@ -104,6 +113,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     scaleStyle = 'Numbers';
     maxWordResponses = 3;
     answerLength = 'Long (up to 500 characters)';
+    questionTimeSeconds = 0;
   }
 
   void refresh() => state++;
@@ -152,7 +162,11 @@ class SlideBuilderController extends _$SlideBuilderController {
     'type': type,
     'question': question.text,
     'options': options.map((option) => option.text).toList(),
+    'optionImageUrls': List<String>.of(optionImageUrls),
+    'correctOptions': List<int>.of(correctOptions),
+    'points': points,
     'allowMultiple': allowMultiple,
+    'awardSpeedBonus': awardSpeedBonus,
     'showResults': showResults,
     'showLabels': showLabels,
     'scaleMin': scaleMin,
@@ -160,17 +174,32 @@ class SlideBuilderController extends _$SlideBuilderController {
     'scaleStyle': scaleStyle,
     'maxWordResponses': maxWordResponses,
     'answerLength': answerLength,
+    'questionTimeSeconds': questionTimeSeconds,
   };
 
   Map<String, dynamic> _fromModel(SlideModel model) {
     final config = model.configuration;
+    final options = List<String>.from(config['options'] as List? ?? const []);
+    final imageUrls = List<String>.from(
+      config['optionImageUrls'] as List? ?? const [],
+    ).take(options.length).toList();
+    imageUrls.addAll(
+      List<String>.filled(options.length - imageUrls.length, ''),
+    );
+    final correctOptions = List<int>.from(
+      config['correctOptions'] as List? ?? const [],
+    ).where((index) => index >= 0 && index < options.length).toList();
     return {
       'id': model.id,
       'order': model.order,
       'type': SlideTypePresentation.fromApi(model.type),
       'question': model.question,
-      'options': List<String>.from(config['options'] as List? ?? const []),
+      'options': options,
+      'optionImageUrls': imageUrls,
+      'correctOptions': correctOptions,
+      'points': config['points'] as int? ?? 1,
       'allowMultiple': config['allowMultiple'] as bool? ?? false,
+      'awardSpeedBonus': config['awardSpeedBonus'] as bool? ?? false,
       'showResults': config['showResults'] as bool? ?? true,
       'showLabels': config['showLabels'] as bool? ?? true,
       'scaleMin': config['scaleMin'] as int? ?? 1,
@@ -179,6 +208,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       'maxWordResponses': config['maxWordResponses'] as int? ?? 3,
       'answerLength':
           config['answerLength'] as String? ?? 'Long (up to 500 characters)',
+      'questionTimeSeconds': config['questionTimeSeconds'] as int? ?? 0,
     };
   }
 
@@ -187,7 +217,11 @@ class SlideBuilderController extends _$SlideBuilderController {
     'question': slide['question'] as String,
     'configurationJson': jsonEncode({
       'options': slide['options'],
+      'optionImageUrls': slide['optionImageUrls'],
+      'correctOptions': slide['correctOptions'],
+      'points': slide['points'],
       'allowMultiple': slide['allowMultiple'],
+      'awardSpeedBonus': slide['awardSpeedBonus'],
       'showResults': slide['showResults'],
       'showLabels': slide['showLabels'],
       'scaleMin': slide['scaleMin'],
@@ -195,6 +229,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       'scaleStyle': slide['scaleStyle'],
       'maxWordResponses': slide['maxWordResponses'],
       'answerLength': slide['answerLength'],
+      'questionTimeSeconds': slide['questionTimeSeconds'],
     }),
     'order': order,
   };
@@ -235,7 +270,16 @@ class SlideBuilderController extends _$SlideBuilderController {
           (text) => TextEditingController(text: text),
         ),
       );
+    optionImageUrls = List<String>.from(
+      slide['optionImageUrls'] as List<String>? ??
+          List<String>.filled(options.length, ''),
+    );
+    correctOptions = List<int>.from(
+      slide['correctOptions'] as List<int>? ?? const [],
+    );
+    points = slide['points'] as int? ?? 1;
     allowMultiple = slide['allowMultiple'] as bool;
+    awardSpeedBonus = slide['awardSpeedBonus'] as bool? ?? false;
     showResults = slide['showResults'] as bool;
     showLabels = slide['showLabels'] as bool;
     scaleMin = slide['scaleMin'] as int;
@@ -243,6 +287,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     scaleStyle = slide['scaleStyle'] as String;
     maxWordResponses = slide['maxWordResponses'] as int;
     answerLength = slide['answerLength'] as String;
+    questionTimeSeconds = slide['questionTimeSeconds'] as int? ?? 0;
   }
 
   Future<void> addSlide() => _trackOperation(_addSlide());
@@ -255,7 +300,11 @@ class SlideBuilderController extends _$SlideBuilderController {
       'type': SlideType.multipleChoice,
       'question': '',
       'options': <String>['', ''],
+      'optionImageUrls': <String>['', ''],
+      'correctOptions': <int>[],
+      'points': 1,
       'allowMultiple': false,
+      'awardSpeedBonus': false,
       'showResults': true,
       'showLabels': true,
       'scaleMin': 1,
@@ -263,6 +312,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       'scaleStyle': 'Numbers',
       'maxWordResponses': 3,
       'answerLength': 'Long (up to 500 characters)',
+      'questionTimeSeconds': 0,
     };
     slides.add(slide);
     currentSlide = slides.length - 1;

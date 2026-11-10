@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/live_session_connection.dart';
 import '../../../presentation/data/models/slide_model.dart';
+import '../../../presentation/presentation/widgets/question_countdown.dart';
 import '../providers/participant_provider.dart';
 
 class ParticipantSessionPage extends ConsumerStatefulWidget {
@@ -19,6 +20,8 @@ class _ParticipantSessionPageState
     onChanged: _refresh,
   );
   final _messageController = TextEditingController();
+  int? _selectedSlideId;
+  final Set<int> _selectedOptions = {};
   bool _sendingMessage = false;
 
   @override
@@ -226,20 +229,97 @@ class _ParticipantSessionPageState
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium,
           ),
+          if ((slide.configuration['questionTimeSeconds'] as int? ?? 0) >
+              0) ...[
+            const SizedBox(height: 20),
+            Center(
+              child: QuestionCountdown(
+                key: ValueKey(slide.id),
+                durationInSeconds:
+                    slide.configuration['questionTimeSeconds'] as int,
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           if (slide.configuration['options'] is List)
-            ...((slide.configuration['options'] as List).map(
-              (option) => Padding(
+            ...((slide.configuration['options'] as List).asMap().entries.map((
+              entry,
+            ) {
+              final allowMultiple = slide.configuration['allowMultiple'] == true;
+              final isSelected =
+                  _selectedSlideId == slide.id &&
+                  _selectedOptions.contains(entry.key);
+              final imageUrls =
+                  slide.configuration['optionImageUrls'] as List? ?? const [];
+              final imageUrl = entry.key < imageUrls.length
+                  ? imageUrls[entry.key]
+                  : null;
+              return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: OutlinedButton(
-                  onPressed: null,
+                  onPressed: () {
+                    setState(() {
+                      if (_selectedSlideId != slide.id) {
+                        _selectedSlideId = slide.id;
+                        _selectedOptions.clear();
+                      }
+                      if (allowMultiple) {
+                        if (!_selectedOptions.add(entry.key)) {
+                          _selectedOptions.remove(entry.key);
+                        }
+                      } else {
+                        _selectedOptions
+                          ..clear()
+                          ..add(entry.key);
+                      }
+                    });
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
+                    backgroundColor: isSelected
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : null,
+                    side: isSelected
+                        ? BorderSide(color: Theme.of(context).colorScheme.primary)
+                        : null,
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text(option.toString()),
+                    child: Column(
+                      children: [
+                        if (imageUrl is String && imageUrl.isNotEmpty) ...[
+                          Image.network(
+                            imageUrl,
+                            height: 140,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.broken_image_outlined),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (isSelected) ...[
+                              const Icon(Icons.check_circle, size: 18),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Text(
+                                entry.value.toString(),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            )),
+              );
+            })),
         ],
       ),
     ),

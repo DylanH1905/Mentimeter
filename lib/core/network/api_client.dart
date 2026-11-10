@@ -20,7 +20,7 @@ class ApiClient {
   final http.Client _client;
   final String _baseUrl;
   final TokenStorage _tokenStorage;
-  final Duration _timeout = const Duration(seconds: 15);
+  final Duration _timeout = const Duration(seconds: 60);
 
   String? _authToken;
 

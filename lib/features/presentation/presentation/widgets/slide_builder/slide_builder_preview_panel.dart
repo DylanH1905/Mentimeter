@@ -14,7 +14,12 @@ class SlideBuilderPreviewPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(slideBuilderControllerProvider);
     final builder = ref.read(slideBuilderControllerProvider.notifier);
-    if (!allSlides) return _preview(builder.currentSnapshot(), builder.currentSlide + 1, builder.slides.length);
+    if (!allSlides)
+      return _preview(
+        builder.currentSnapshot(),
+        builder.currentSlide + 1,
+        builder.slides.length,
+      );
 
     final slides = List<Map<String, dynamic>>.of(builder.slides);
     slides[builder.currentSlide] = builder.currentSnapshot();
@@ -34,6 +39,9 @@ class SlideBuilderPreviewPanel extends ConsumerWidget {
         type: (slide['type'] as SlideType).title,
         question: slide['question'] as String,
         options: List<String>.from(slide['options'] as List),
+        optionImageUrls: List<String>.from(
+          slide['optionImageUrls'] as List? ?? const [],
+        ),
         allowMultiple: slide['allowMultiple'] as bool,
         showResults: slide['showResults'] as bool,
         showLabels: slide['showLabels'] as bool,

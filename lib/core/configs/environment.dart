@@ -29,6 +29,7 @@ class Environment {
   Future<void> initialize({String env = 'dev'}) async {
     final effectiveEnv = env.isEmpty ? 'dev' : env;
     final configPath = 'assets/config/appsettings.$effectiveEnv.json';
+    _isInitialized = false;
 
     try {
       final String jsonString = await rootBundle.loadString(configPath);
@@ -38,16 +39,15 @@ class Environment {
           : <String, dynamic>{};
 
       flavor = jsonMap['flavor']?.toString() ?? effectiveEnv;
-      baseUrl = apiConfig['baseUrl']?.toString() ?? _defaultBaseUrl;
+      final configuredBaseUrl =
+          apiConfig['baseUrl']?.toString() ?? _defaultBaseUrl;
+      baseUrl = configuredBaseUrl;
       timeout =
           (apiConfig['timeoutSeconds'] ?? apiConfig['timeout'] ?? 30) as int? ??
           30;
       _isInitialized = true;
-    } catch (_) {
-      flavor = effectiveEnv;
-      baseUrl = _defaultBaseUrl;
-      timeout = 30;
-      _isInitialized = false;
+    } catch (error) {
+      throw StateError('Failed to load API configuration "$configPath": $error');
     }
   }
 }
