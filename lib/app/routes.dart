@@ -15,6 +15,12 @@ import 'package:mentimeter/features/presentation/presentation/pages/create_prese
 import 'package:mentimeter/features/presentation/presentation/pages/slide_builder_page.dart';
 import 'package:mentimeter/features/host_controller/presentation/pages/host_session_controller_page.dart';
 import 'package:mentimeter/features/participant/presentation/pages/participant_profile_setup_page.dart';
+// Module 5: Reports & Analytics
+import 'package:mentimeter/features/reports_analytics/presentation/pages/report_history_page.dart';
+import 'package:mentimeter/features/reports_analytics/presentation/pages/session_overview_page.dart';
+import 'package:mentimeter/features/reports_analytics/presentation/pages/question_detail_chart_page.dart';
+import 'package:mentimeter/features/reports_analytics/presentation/pages/export_share_page.dart';
+import 'package:mentimeter/features/reports_analytics/domain/entities/report_entity.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authNotifier = ValueNotifier<bool>(
@@ -47,7 +53,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return '/';
       }
 
-      if (!isLoggedIn && !guestOnlyRoutes.contains(location) && !publicRoutes.contains(location) && !isLiveRoute) {
+      if (!isLoggedIn &&
+          !guestOnlyRoutes.contains(location) &&
+          !publicRoutes.contains(location) &&
+          !isLiveRoute) {
         return '/login';
       }
 
@@ -106,6 +115,50 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           presentationId: state.pathParameters['presentationId'],
           presentationName: state.extra as String?,
         ),
+      ),
+
+      // ─── Module 5: Reports & Analytics ────────────────────────────────────
+      GoRoute(
+        path: '/reports',
+        builder: (context, state) => const ReportHistoryPage(),
+      ),
+      GoRoute(
+        path: '/reports/sessions/:sessionId',
+        builder: (context, state) => SessionOverviewPage(
+          sessionId: state.pathParameters['sessionId']!,
+          sessionName: state.extra as String?,
+        ),
+      ),
+      GoRoute(
+        path: '/reports/sessions/:sessionId/slides/:slideId',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          final report = extra?['report'] as SessionReportEntity?;
+          final slideId = int.tryParse(state.pathParameters['slideId'] ?? '') ?? 0;
+          if (report == null) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('Chart')),
+              body: const Center(child: Text('Report data not found.')),
+            );
+          }
+          return QuestionDetailChartPage(
+            sessionReport: report,
+            slideId: slideId,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/reports/sessions/:sessionId/export',
+        builder: (context, state) {
+          final report = state.extra as SessionReportEntity?;
+          if (report == null) {
+            return Scaffold(
+              appBar: AppBar(title: const Text('Export')),
+              body: const Center(child: Text('Report data not found.')),
+            );
+          }
+          return ExportSharePage(sessionReport: report);
+        },
       ),
     ],
   );
