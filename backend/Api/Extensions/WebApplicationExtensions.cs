@@ -27,7 +27,7 @@ namespace API.Extensions
 			app.MapControllers();
 			app.MapHub<LiveSessionHub>("/liveHub");
 			
-			app.MapReverseProxy();
+			// app.MapReverseProxy();
 
 			return app;
 		}

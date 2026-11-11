@@ -16,6 +16,7 @@ class HostActiveSlideWidget extends StatelessWidget {
     required this.startingQuestion,
     required this.onSelectSlide,
     required this.onStartQuestion,
+    required this.onSetQnaAnswered,
   });
 
   final SlideModel slide;
@@ -25,6 +26,7 @@ class HostActiveSlideWidget extends StatelessWidget {
   final bool startingQuestion;
   final ValueChanged<SlideModel> onSelectSlide;
   final VoidCallback onStartQuestion;
+  final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
 
   @override
   Widget build(BuildContext context) {
@@ -77,9 +79,11 @@ class HostActiveSlideWidget extends StatelessWidget {
                                   ),
                                   const Spacer(),
                                   Text(
-                                    slide.type
-                                        .replaceAll('_', ' ')
-                                        .toUpperCase(),
+                                    slide.type == 'open_ended'
+                                        ? 'Q&A'
+                                        : slide.type
+                                              .replaceAll('_', ' ')
+                                              .toUpperCase(),
                                     style: theme.textTheme.labelLarge,
                                   ),
                                 ],
@@ -102,7 +106,8 @@ class HostActiveSlideWidget extends StatelessWidget {
                               const SizedBox(height: 32),
                               HostQuestionResponsesWidget(
                                 slide: slide,
-                                wordCloudWords: session.wordCloudWords,
+                                session: session,
+                                onSetQnaAnswered: onSetQnaAnswered,
                               ),
                             ],
                           ),

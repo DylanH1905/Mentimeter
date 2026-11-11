@@ -1,15 +1,18 @@
 import '../../../presentation/data/models/slide_model.dart';
+import '../../../presentation/data/models/qna_question_model.dart';
 
 class LiveParticipant {
   const LiveParticipant({
     required this.id,
     required this.nickname,
     this.avatarUrl,
+    this.score = 0,
   });
 
   final String id;
   final String nickname;
   final String? avatarUrl;
+  final int score;
 }
 
 class LiveChatMessage {
@@ -30,6 +33,7 @@ class LiveEntity {
   final String slidesSnapshotJson;
   final List<LiveChatMessage> messages;
   final List<String> wordCloudWords;
+  final List<QnaQuestionModel> qnaQuestions;
 
   const LiveEntity({
     required this.id,
@@ -43,5 +47,6 @@ class LiveEntity {
     this.slidesSnapshotJson = '[]',
     this.messages = const [],
     this.wordCloudWords = const [],
+    this.qnaQuestions = const [],
   });
 }

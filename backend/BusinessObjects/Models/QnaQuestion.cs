@@ -17,6 +17,7 @@ namespace BusinessObjects.Models
         public string Content { get; set; } = string.Empty;
 
         public bool IsApproved { get; set; }
+        public bool IsQna { get; set; }
         public bool IsPinned { get; set; }
         public bool IsAnswered { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

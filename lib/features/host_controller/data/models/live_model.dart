@@ -1,5 +1,6 @@
 import '../../domain/entities/live_entity.dart';
 import '../../../presentation/data/models/slide_model.dart';
+import '../../../presentation/data/models/qna_question_model.dart';
 
 import 'dart:convert';
 
@@ -16,6 +17,7 @@ class LiveModel extends LiveEntity {
     super.slidesSnapshotJson,
     super.messages,
     super.wordCloudWords,
+    super.qnaQuestions,
   });
 
   factory LiveModel.fromJson(Map<String, dynamic> json) {
@@ -66,6 +68,9 @@ class LiveModel extends LiveEntity {
                   avatarUrl:
                       (participant['avatarUrl'] ?? participant['AvatarUrl'])
                           ?.toString(),
+                  score: ((participant['score'] ?? participant['Score']) as num?)
+                          ?.toInt() ??
+                      0,
                 ),
               )
               .toList(),
@@ -85,6 +90,11 @@ class LiveModel extends LiveEntity {
           ((json['wordCloudWords'] ?? json['WordCloudWords']) as List? ??
                   const [])
               .map((word) => word.toString())
+              .toList(),
+      qnaQuestions:
+          ((json['qnaQuestions'] ?? json['QnaQuestions']) as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(QnaQuestionModel.fromJson)
               .toList(),
     );
   }

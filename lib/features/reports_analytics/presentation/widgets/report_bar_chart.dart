@@ -365,7 +365,7 @@ class SlideTypeChip extends StatelessWidget {
       'multiple_choice' => ('Multiple Choice', const Color(0xFF2E9E8A)),
       'word_cloud' => ('Word Cloud', AppColors.coral),
       'scale' => ('Scale', const Color(0xFF7B6FAE)),
-      'open_ended' => ('Open-ended', AppColors.muted),
+      'open_ended' => ('Q&A', AppColors.muted),
       _ => (type, AppColors.muted),
     };
     return Container(

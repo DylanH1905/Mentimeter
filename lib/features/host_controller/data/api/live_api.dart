@@ -48,6 +48,18 @@ class LiveApi extends BaseApi {
     );
   }
 
+  Future<void> setQnaQuestionAnswered(
+    String presentationId,
+    String sessionId,
+    int questionId,
+    bool isAnswered,
+  ) async {
+    await put(
+      '/presentations/$presentationId/sessions/$sessionId/qna/questions/$questionId/answered',
+      body: {'isAnswered': isAnswered},
+    );
+  }
+
   Future<void> setCurrentSlide(
     String presentationId,
     String sessionId,

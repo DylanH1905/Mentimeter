@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/network/live_session_connection.dart';
 import '../../../presentation/data/models/slide_model.dart';
+import '../../../presentation/data/models/qna_question_model.dart';
 import '../../../presentation/presentation/widgets/question_countdown.dart';
+import '../../../presentation/presentation/widgets/qna_board_widget.dart';
 import '../providers/participant_provider.dart';
 
 class ParticipantSessionPage extends ConsumerStatefulWidget {
@@ -21,13 +23,18 @@ class _ParticipantSessionPageState
     onChanged: _refresh,
   );
   final _messageController = TextEditingController();
-  final List<TextEditingController> _wordResponseControllers =
-      List.generate(10, (_) => TextEditingController());
+  final _qnaQuestionController = TextEditingController();
+  final List<TextEditingController> _wordResponseControllers = List.generate(
+    10,
+    (_) => TextEditingController(),
+  );
   int? _selectedSlideId;
   int? _wordResponseSlideId;
   final Set<int> _selectedOptions = {};
+  final Set<int> _votingQuestionIds = {};
   bool _sendingMessage = false;
   bool _submittingAnswer = false;
+  bool _submittingQnaQuestion = false;
   int? _expiredSlideId;
   int? _submittedSlideId;
 
@@ -45,6 +52,7 @@ class _ParticipantSessionPageState
   void dispose() {
     _liveConnection.dispose();
     _messageController.dispose();
+    _qnaQuestionController.dispose();
     for (final controller in _wordResponseControllers) {
       controller.dispose();
     }
@@ -72,9 +80,7 @@ class _ParticipantSessionPageState
 
   Future<void> _submitAnswer(SlideModel slide) async {
     final isWordCloud = slide.type == 'word_cloud';
-    final words = isWordCloud
-        ? _wordCloudResponses(slide)
-        : const <String>[];
+    final words = isWordCloud ? _wordCloudResponses(slide) : const <String>[];
     final hasAnswer = isWordCloud
         ? words.isNotEmpty
         : _selectedOptions.isNotEmpty;
@@ -103,6 +109,46 @@ class _ParticipantSessionPageState
       }
     } finally {
       if (mounted) setState(() => _submittingAnswer = false);
+    }
+  }
+
+  Future<void> _submitQnaQuestion() async {
+    final question = _qnaQuestionController.text.trim();
+    if (question.isEmpty || _submittingQnaQuestion) return;
+    setState(() => _submittingQnaQuestion = true);
+    try {
+      await ref
+          .read(participantSessionProvider.notifier)
+          .submitQnaQuestion(question);
+      _qnaQuestionController.clear();
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not send question: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submittingQnaQuestion = false);
+    }
+  }
+
+  Future<void> _toggleQnaVote(int questionId) async {
+    if (_votingQuestionIds.contains(questionId)) return;
+    setState(() => _votingQuestionIds.add(questionId));
+    try {
+      await ref
+          .read(participantSessionProvider.notifier)
+          .toggleQnaVote(questionId);
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not vote for question: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _votingQuestionIds.remove(questionId));
     }
   }
 
@@ -205,8 +251,7 @@ class _ParticipantSessionPageState
   }
 
   bool _hasQuestionTimer(SlideModel slide) =>
-      ((slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0) >
-      0;
+      ((slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0) > 0;
 
   Widget _loading(String? error) => Center(
     child: error == null
@@ -241,7 +286,7 @@ class _ParticipantSessionPageState
     final messages = rawMessages is List ? rawMessages : const [];
     return Column(
       children: [
-        Expanded(child: _slideView(slide)),
+        Expanded(child: _slideView(slide, session)),
         const SizedBox(height: 12),
         SizedBox(
           height: 190,
@@ -301,7 +346,7 @@ class _ParticipantSessionPageState
     );
   }
 
-  Widget _slideView(SlideModel slide) {
+  Widget _slideView(SlideModel slide, Map<String, dynamic> session) {
     final questionTimeSeconds =
         (slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0;
     final options = slide.configuration['options'];
@@ -309,13 +354,20 @@ class _ParticipantSessionPageState
     final isExpired = _expiredSlideId == slide.id;
     final isSubmitted = _submittedSlideId == slide.id;
     final isWordCloud = slide.type == 'word_cloud';
+    final isOpenEnded = slide.type == 'open_ended';
+    final isRanking = slide.type == 'ranking';
     final responseLimit =
         (slide.configuration['maxWordResponses'] as num?)?.toInt() ?? 3;
-    final visibleWordResponseCount =
-        responseLimit.clamp(1, _wordResponseControllers.length).toInt();
+    final visibleWordResponseCount = responseLimit
+        .clamp(1, _wordResponseControllers.length)
+        .toInt();
     final wordCloudResponses = _wordCloudResponses(slide);
     final hasSelection =
         _selectedSlideId == slide.id && _selectedOptions.isNotEmpty;
+    final canInteractWithQna =
+        !isExpired &&
+        (session['isAcceptingAnswers'] ?? session['IsAcceptingAnswers'] ?? true)
+            as bool;
 
     return Card(
       child: SingleChildScrollView(
@@ -324,7 +376,9 @@ class _ParticipantSessionPageState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              slide.type.replaceAll('_', ' ').toUpperCase(),
+              slide.type == 'open_ended'
+                  ? 'Q&A'
+                  : slide.type.replaceAll('_', ' ').toUpperCase(),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelLarge,
             ),
@@ -345,15 +399,21 @@ class _ParticipantSessionPageState
               ),
             ],
             const SizedBox(height: 24),
-            if (isWordCloud) ...[
+            if (isRanking) ...[
+              _participantLeaderboard(session),
+            ] else if (isOpenEnded) ...[
+              _audienceQnaBoard(session, canInteractWithQna),
+            ] else if (isWordCloud) ...[
               Text(
                 'Enter up to $visibleWordResponseCount words',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
-              for (var index = 0;
-                  index < visibleWordResponseCount;
-                  index++) ...[
+              for (
+                var index = 0;
+                index < visibleWordResponseCount;
+                index++
+              ) ...[
                 TextField(
                   controller: _wordResponseControllers[index],
                   enabled: !_submittingAnswer && !isSubmitted && !isExpired,
@@ -381,8 +441,8 @@ class _ParticipantSessionPageState
                 Align(
                   alignment: Alignment.center,
                   child: ElevatedButton.icon(
-                    onPressed: wordCloudResponses.isNotEmpty &&
-                            !_submittingAnswer
+                    onPressed:
+                        wordCloudResponses.isNotEmpty && !_submittingAnswer
                         ? () => _submitAnswer(slide)
                         : null,
                     icon: _submittingAnswer
@@ -427,6 +487,7 @@ class _ParticipantSessionPageState
                                 _expiredSlideId = null;
                                 _submittedSlideId = null;
                               }
+
                               if (allowMultiple) {
                                 if (!_selectedOptions.add(entry.key)) {
                                   _selectedOptions.remove(entry.key);
@@ -517,6 +578,61 @@ class _ParticipantSessionPageState
           ],
         ),
       ),
+    );
+  }
+
+  Widget _audienceQnaBoard(Map<String, dynamic> session, bool canAsk) {
+    final rawQuestions =
+        session['qnaQuestions'] ?? session['QnaQuestions'] ?? const [];
+    final questions = rawQuestions is List
+        ? rawQuestions
+              .whereType<Map<String, dynamic>>()
+              .map(QnaQuestionModel.fromJson)
+              .toList()
+        : <QnaQuestionModel>[];
+
+    return QnaBoardWidget(
+      questions: questions,
+      isHost: false,
+      questionController: _qnaQuestionController,
+      isSubmitting: _submittingQnaQuestion,
+      canAsk: canAsk,
+      canVote: canAsk,
+      votingQuestionIds: _votingQuestionIds,
+      onSubmitQuestion: _submitQnaQuestion,
+      onVote: _toggleQnaVote,
+    );
+  }
+
+  Widget _participantLeaderboard(Map<String, dynamic> session) {
+    final rawLeaderboard =
+        session['leaderboard'] ?? session['Leaderboard'] ?? const [];
+    final leaderboard = rawLeaderboard is List
+        ? rawLeaderboard.whereType<Map<String, dynamic>>().toList()
+        : <Map<String, dynamic>>[];
+
+    if (leaderboard.isEmpty) {
+      return const Center(child: Text('No scores yet.'));
+    }
+
+    return Column(
+      children: [
+        for (var index = 0; index < leaderboard.length; index++)
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(child: Text('${index + 1}')),
+              title: Text(
+                (leaderboard[index]['nickname'] ??
+                        leaderboard[index]['Nickname'] ??
+                        'Participant')
+                    .toString(),
+              ),
+              trailing: Text(
+                '${leaderboard[index]['score'] ?? leaderboard[index]['Score'] ?? 0} pts',
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -68,6 +68,68 @@ namespace API.Controllers
 			}
 		}
 
+		[HttpPost("{participantId:int}/qna/questions")]
+		public async Task<IActionResult> SubmitQnaQuestion(
+			int participantId,
+			[FromBody] SubmitQnaQuestionRequest request,
+			CancellationToken cancellationToken)
+		{
+			try
+			{
+				var submitted = await _participantSessionService.SubmitQnaQuestionAsync(
+					participantId,
+					request.Content,
+					cancellationToken);
+				if (!submitted) return Conflict("Q&A is not accepting questions.");
+
+				var participant = await _participantRepository.GetParticipantWithSessionAsync(
+					participantId,
+					cancellationToken);
+				if (participant != null)
+					await _liveHub.Clients.Group(
+						LiveSessionHub.GroupName(participant.SessionId))
+						.SendAsync("SessionChanged", cancellationToken);
+
+				return Ok();
+			}
+			catch (ArgumentException exception)
+			{
+				return BadRequest(exception.Message);
+			}
+		}
+
+		[HttpPost("{participantId:int}/qna/questions/{questionId:int}/vote")]
+		public async Task<IActionResult> ToggleQnaVote(
+			int participantId,
+			int questionId,
+			CancellationToken cancellationToken)
+		{
+			try
+			{
+				var hasVoted = await _participantSessionService.ToggleQnaVoteAsync(
+					participantId,
+					questionId,
+					cancellationToken);
+				var participant = await _participantRepository.GetParticipantWithSessionAsync(
+					participantId,
+					cancellationToken);
+				if (participant != null)
+					await _liveHub.Clients.Group(
+						LiveSessionHub.GroupName(participant.SessionId))
+						.SendAsync("SessionChanged", cancellationToken);
+
+				return Ok(new { hasVoted });
+			}
+			catch (InvalidOperationException exception)
+			{
+				return Conflict(exception.Message);
+			}
+			catch (KeyNotFoundException exception)
+			{
+				return NotFound(exception.Message);
+			}
+		}
+
 		[HttpPost("{participantId:int}/answers")]
 		public async Task<IActionResult> SubmitAnswer(int participantId, [FromBody] SubmitAnswerRequest request, CancellationToken cancellationToken)
 		{
@@ -95,6 +157,11 @@ namespace API.Controllers
 	}
 
 	public class SendMessageRequest
+	{
+		public string Content { get; set; } = string.Empty;
+	}
+
+	public class SubmitQnaQuestionRequest
 	{
 		public string Content { get; set; } = string.Empty;
 	}

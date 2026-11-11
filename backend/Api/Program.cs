@@ -26,9 +26,9 @@ builder.Services.AddApplicationServices();
 builder.Services.AddCorsConfiguration(builder.Configuration);
 
 // Proxy
-builder.Services.AddReverseProxy().LoadFromConfig(
-	builder.Configuration.GetSection("ReverseProxy")
-);
+// builder.Services.AddReverseProxy().LoadFromConfig(
+// 	builder.Configuration.GetSection("ReverseProxy")
+// );
 
 // Authentication & Authorization
 builder.Services.AddJwtAuthentication(builder.Configuration);

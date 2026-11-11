@@ -248,7 +248,7 @@ class _QuestionDetailChartPageState extends State<QuestionDetailChartPage> {
         'multiple_choice' => 'Response Breakdown (Bar Chart)',
         'scale' => 'Rating Distribution',
         'word_cloud' => 'Word Frequency Cloud',
-        'open_ended' => 'Attendee Submissions',
+        'open_ended' => 'Q&A Responses',
         _ => 'Results',
       };
 

@@ -53,6 +53,26 @@ class ParticipantApi extends BaseApi {
     );
   }
 
+  Future<void> submitQnaQuestion(
+    String participantId,
+    String question,
+  ) async {
+    await post(
+      '/participant-sessions/$participantId/qna/questions',
+      body: {'content': question},
+    );
+  }
+
+  Future<bool> toggleQnaVote(String participantId, int questionId) async {
+    final response = await post(
+      '/participant-sessions/$participantId/qna/questions/$questionId/vote',
+    );
+    if (response is! Map<String, dynamic> || response['hasVoted'] is! bool) {
+      throw const FormatException('Unexpected Q&A vote response.');
+    }
+    return response['hasVoted'] as bool;
+  }
+
   Future<void> submitQnAQuestion(String question) async {
     throw UnimplementedError();
   }

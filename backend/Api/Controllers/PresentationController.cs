@@ -244,11 +244,47 @@ namespace API.Controllers
 			return Ok();
 		}
 
+		[HttpPut("{id:int}/sessions/{sessionId:int}/qna/questions/{questionId:int}/answered")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> SetQnaQuestionAnswered(
+			int id,
+			int sessionId,
+			int questionId,
+			[FromBody] SetQnaQuestionAnsweredRequest request,
+			CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+			var session = await _liveSessionService.GetSessionByIdAsync(sessionId, cancellationToken);
+			if (session == null || session.PresentationId != id) return NotFound();
+
+			try
+			{
+				await _liveSessionService.SetQnaQuestionAnsweredAsync(
+					sessionId,
+					questionId,
+					request.IsAnswered,
+					cancellationToken);
+			}
+			catch (KeyNotFoundException)
+			{
+				return NotFound();
+			}
+
+			await _liveHub.Clients.Group(LiveSessionHub.GroupName(sessionId))
+				.SendAsync("SessionChanged", cancellationToken);
+			return Ok();
+		}
+
 		private async Task<bool> OwnsPresentation(int id, CancellationToken cancellationToken)
 		{
 			var isAdmin = User.IsInRole("ADMIN");
 			var userId = _contextService.UserId;
 			return await _presentationService.CheckOwnershipAsync(id, userId, isAdmin, cancellationToken);
+		}
+
+		public class SetQnaQuestionAnsweredRequest
+		{
+			public bool IsAnswered { get; set; }
 		}
 
 	}

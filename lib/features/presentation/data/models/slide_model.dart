@@ -1,28 +1,31 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 
-enum SlideType { multipleChoice, wordCloud, scale, openEnded }
+enum SlideType { multipleChoice, wordCloud, scale, openEnded, ranking }
 
 extension SlideTypePresentation on SlideType {
   String get title => switch (this) {
         SlideType.multipleChoice => 'Multiple Choice',
         SlideType.wordCloud => 'Word Cloud',
         SlideType.scale => 'Rating / Scale',
-        SlideType.openEnded => 'Open-ended',
+        SlideType.openEnded => 'Q&A',
+        SlideType.ranking => 'Ranking',
       };
 
   String get subtitle => switch (this) {
         SlideType.multipleChoice => 'Choose one or more answers',
         SlideType.wordCloud => 'Collect short, memorable responses',
         SlideType.scale => 'Measure opinions on a scale',
-        SlideType.openEnded => 'Invite a written response',
+        SlideType.openEnded => 'Invite participants to share a written response',
+        SlideType.ranking => 'Show scores from earlier scored questions',
       };
 
   IconData get icon => switch (this) {
         SlideType.multipleChoice => Icons.checklist_rounded,
         SlideType.wordCloud => Icons.cloud_outlined,
         SlideType.scale => Icons.tune_rounded,
-        SlideType.openEnded => Icons.notes_rounded,
+        SlideType.openEnded => Icons.question_answer_outlined,
+        SlideType.ranking => Icons.leaderboard_outlined,
       };
 
   String get apiValue => switch (this) {
@@ -30,12 +33,14 @@ extension SlideTypePresentation on SlideType {
         SlideType.wordCloud => 'word_cloud',
         SlideType.scale => 'scale',
         SlideType.openEnded => 'open_ended',
+        SlideType.ranking => 'ranking',
       };
 
   static SlideType fromApi(String value) => switch (value) {
         'word_cloud' => SlideType.wordCloud,
         'scale' => SlideType.scale,
         'open_ended' => SlideType.openEnded,
+        'ranking' => SlideType.ranking,
         _ => SlideType.multipleChoice,
       };
 }

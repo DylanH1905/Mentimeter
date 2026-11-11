@@ -13,6 +13,7 @@ namespace BusinessObjects.DTOs.Presentations
 		public SlideResponseDTO? CurrentSlide { get; set; }
 		public bool IsAcceptingAnswers { get; set; }
 		public List<string> WordCloudWords { get; set; } = new();
+		public List<QnaQuestionDTO> QnaQuestions { get; set; } = new();
 		public List<LiveParticipantDTO> Participants { get; set; } = new();
 		public List<LiveChatMessageDTO> Messages { get; set; } = new();
 	}
@@ -23,6 +24,18 @@ namespace BusinessObjects.DTOs.Presentations
 		public string Nickname { get; set; } = string.Empty;
 		public string? AvatarUrl { get; set; }
 		public DateTime JoinedAt { get; set; }
+		public int Score { get; set; }
+	}
+
+	public class QnaQuestionDTO
+	{
+		public int Id { get; set; }
+		public string Content { get; set; } = string.Empty;
+		public string ParticipantName { get; set; } = string.Empty;
+		public int VotesCount { get; set; }
+		public bool IsAnswered { get; set; }
+		public bool HasVoted { get; set; }
+		public DateTime CreatedAt { get; set; }
 	}
 
 	public class LiveChatMessageDTO
@@ -55,6 +68,8 @@ namespace BusinessObjects.DTOs.Presentations
 		public string PresentationName { get; set; } = string.Empty;
 		public bool IsAcceptingAnswers { get; set; }
 		public ParticipantCurrentSlideDTO? CurrentSlide { get; set; }
+		public List<LiveParticipantDTO> Leaderboard { get; set; } = new();
+		public List<QnaQuestionDTO> QnaQuestions { get; set; } = new();
 		public List<ParticipantMessageDTO> Messages { get; set; } = new();
 	}
 

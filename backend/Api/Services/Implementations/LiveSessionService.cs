@@ -66,23 +66,13 @@ namespace Api.Services.Implementations
 				s => s.PresentationId == presentationId && s.EndedAt == null,
 				query => query.Include(s => s.Participants)
 					.Include(s => s.QnaQuestions).ThenInclude(q => q.Participant)
+					.Include(s => s.QnaQuestions).ThenInclude(q => q.Votes)
 					.Include(s => s.Answers),
 				cancellationToken: cancellationToken);
 			if (session == null) return null;
 
 			var result = _mapper.Map<LiveSessionDTO>(session);
-			result.Status = session.Status.ToString();
-			result.CurrentSlideId = session.CurrentSlideId;
-			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
-			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
-			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
-			result.Participants = session.Participants
-				.OrderBy(p => p.JoinedAt)
-				.Select(p => new LiveParticipantDTO { Id = p.Id, Nickname = p.Nickname, AvatarUrl = p.AvatarUrl, JoinedAt = p.JoinedAt })
-				.ToList();
-			result.Messages = session.QnaQuestions.OrderBy(q => q.CreatedAt)
-				.Select(q => new LiveChatMessageDTO { Id = q.Id, Name = q.Participant?.Nickname ?? "Participant", Content = q.Content, CreatedAt = q.CreatedAt })
-				.ToList();
+			PopulateLiveSession(session, result);
 			return result;
 		}
 
@@ -92,22 +82,12 @@ namespace Api.Services.Implementations
 				sessionId,
 				query => query.Include(s => s.Participants)
 					.Include(s => s.QnaQuestions).ThenInclude(q => q.Participant)
+					.Include(s => s.QnaQuestions).ThenInclude(q => q.Votes)
 					.Include(s => s.Answers),
 				cancellationToken);
 			if (session == null) return null;
 			var result = _mapper.Map<LiveSessionDTO>(session);
-			result.Status = session.Status.ToString();
-			result.CurrentSlideId = session.CurrentSlideId;
-			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
-			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
-			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
-			result.Participants = session.Participants
-				.OrderBy(p => p.JoinedAt)
-				.Select(p => new LiveParticipantDTO { Id = p.Id, Nickname = p.Nickname, AvatarUrl = p.AvatarUrl, JoinedAt = p.JoinedAt })
-				.ToList();
-			result.Messages = session.QnaQuestions.OrderBy(q => q.CreatedAt)
-				.Select(q => new LiveChatMessageDTO { Id = q.Id, Name = q.Participant?.Nickname ?? "Participant", Content = q.Content, CreatedAt = q.CreatedAt })
-				.ToList();
+			PopulateLiveSession(session, result);
 			return result;
 		}
 
@@ -131,6 +111,57 @@ namespace Api.Services.Implementations
 			}
 
 			return result;
+		}
+
+		private static void PopulateLiveSession(LiveSession session, LiveSessionDTO result)
+		{
+			result.Status = session.Status.ToString();
+			result.CurrentSlideId = session.CurrentSlideId;
+			result.CurrentSlide = result.Slides.FirstOrDefault(
+				slide => slide.Id == session.CurrentSlideId);
+			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
+			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
+			result.QnaQuestions = session.QnaQuestions
+				.Where(question => question.IsQna)
+				.OrderByDescending(question => question.Votes.Count)
+				.ThenByDescending(question => question.CreatedAt)
+				.Select(question => new QnaQuestionDTO
+				{
+					Id = question.Id,
+					Content = question.Content,
+					ParticipantName = question.Participant?.Nickname ?? "Participant",
+					VotesCount = question.Votes.Count,
+					IsAnswered = question.IsAnswered,
+					HasVoted = false,
+					CreatedAt = question.CreatedAt,
+				})
+				.ToList();
+
+			var scores = result.CurrentSlide != null &&
+				string.Equals(result.CurrentSlide.Type, "ranking", StringComparison.OrdinalIgnoreCase)
+					? RankingScoreCalculator.Calculate(session, result.CurrentSlide)
+					: new Dictionary<int, int>();
+			result.Participants = session.Participants
+				.Select(participant => new LiveParticipantDTO
+				{
+					Id = participant.Id,
+					Nickname = participant.Nickname,
+					AvatarUrl = participant.AvatarUrl,
+					JoinedAt = participant.JoinedAt,
+					Score = scores.GetValueOrDefault(participant.Id),
+				})
+				.OrderByDescending(participant => participant.Score)
+				.ThenBy(participant => participant.JoinedAt)
+				.ToList();
+			result.Messages = session.QnaQuestions.Where(q => !q.IsQna).OrderBy(q => q.CreatedAt)
+				.Select(q => new LiveChatMessageDTO
+				{
+					Id = q.Id,
+					Name = q.Participant?.Nickname ?? "Participant",
+					Content = q.Content,
+					CreatedAt = q.CreatedAt,
+				})
+				.ToList();
 		}
 
 		private static bool TryGetWords(JsonElement answerData, out JsonElement words)
@@ -210,6 +241,29 @@ namespace Api.Services.Implementations
 			await _liveSessionRepository.SaveChangesAsync(cancellationToken);
 		}
 
+		public async Task SetQnaQuestionAnsweredAsync(
+			int sessionId,
+			int questionId,
+			bool isAnswered,
+			CancellationToken cancellationToken = default)
+		{
+			var session = await _liveSessionRepository.GetByIdAsync(
+				sessionId,
+				query => query.Include(item => item.QnaQuestions),
+				cancellationToken);
+			if (session == null)
+				throw new KeyNotFoundException($"No live session found with ID {sessionId}.");
+
+			var question = session.QnaQuestions.FirstOrDefault(
+				item => item.Id == questionId && item.IsQna);
+			if (question == null)
+				throw new KeyNotFoundException("Q&A question not found.");
+
+			question.IsAnswered = isAnswered;
+			_liveSessionRepository.Update(session);
+			await _liveSessionRepository.SaveChangesAsync(cancellationToken);
+		}
+
 		private static bool HasQuestionTimer(SlideResponseDTO slide)
 		{
 			using var configuration = JsonDocument.Parse(slide.ConfigurationJson ?? "{}");
@@ -224,23 +278,13 @@ namespace Api.Services.Implementations
 				s => s.Pin == pin && s.EndedAt == null,
 				query => query.Include(s => s.Participants)
 					.Include(s => s.QnaQuestions).ThenInclude(q => q.Participant)
+					.Include(s => s.QnaQuestions).ThenInclude(q => q.Votes)
 					.Include(s => s.Answers),
 				cancellationToken: cancellationToken);
 			if (session == null) return null;
 
 			var result = _mapper.Map<LiveSessionDTO>(session);
-			result.Status = session.Status.ToString();
-			result.CurrentSlideId = session.CurrentSlideId;
-			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
-			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
-			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
-			result.Participants = session.Participants
-				.OrderBy(p => p.JoinedAt)
-				.Select(p => new LiveParticipantDTO { Id = p.Id, Nickname = p.Nickname, AvatarUrl = p.AvatarUrl, JoinedAt = p.JoinedAt })
-				.ToList();
-			result.Messages = session.QnaQuestions.OrderBy(q => q.CreatedAt)
-				.Select(q => new LiveChatMessageDTO { Id = q.Id, Name = q.Participant?.Nickname ?? "Participant", Content = q.Content, CreatedAt = q.CreatedAt })
-				.ToList();
+			PopulateLiveSession(session, result);
 			return result;
 		}
 	}

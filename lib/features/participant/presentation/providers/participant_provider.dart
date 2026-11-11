@@ -77,6 +77,22 @@ class ParticipantSession extends _$ParticipantSession {
     await _api.sendMessage(participant.id, content);
   }
 
+  Future<void> submitQnaQuestion(String content) async {
+    final participant = state.participant;
+    if (participant == null) {
+      throw StateError('Join a session before asking a question.');
+    }
+    await _api.submitQnaQuestion(participant.id, content);
+  }
+
+  Future<bool> toggleQnaVote(int questionId) async {
+    final participant = state.participant;
+    if (participant == null) {
+      throw StateError('Join a session before voting.');
+    }
+    return _api.toggleQnaVote(participant.id, questionId);
+  }
+
   Future<void> submitAnswer(
     int slideId,
     List<int> selectedOptionIndices, {

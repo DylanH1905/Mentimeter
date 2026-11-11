@@ -1,23 +1,37 @@
 import 'package:flutter/material.dart';
 
 import '../../../../presentation/data/models/slide_model.dart';
+import '../../../domain/entities/live_entity.dart';
 import 'host_multiple_choice_widget.dart';
+import 'host_qna_widget.dart';
 import 'host_word_cloud_widget.dart';
+import '../host_ranking_widget.dart';
 
 class HostQuestionResponsesWidget extends StatelessWidget {
   const HostQuestionResponsesWidget({
     super.key,
     required this.slide,
-    required this.wordCloudWords,
+    required this.session,
+    required this.onSetQnaAnswered,
   });
 
   final SlideModel slide;
-  final List<String> wordCloudWords;
+  final LiveEntity session;
+  final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
 
   @override
   Widget build(BuildContext context) {
     if (slide.type == 'word_cloud') {
-      return HostWordCloudWidget(words: wordCloudWords);
+      return HostWordCloudWidget(words: session.wordCloudWords);
+    }
+    if (slide.type == 'open_ended') {
+      return HostQnaWidget(
+        questions: session.qnaQuestions,
+        onSetAnswered: onSetQnaAnswered,
+      );
+    }
+    if (slide.type == 'ranking') {
+      return HostRankingWidget(participants: session.participants);
     }
 
     final options = slide.configuration['options'];

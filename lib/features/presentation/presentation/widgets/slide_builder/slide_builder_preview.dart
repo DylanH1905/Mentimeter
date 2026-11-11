@@ -36,6 +36,8 @@ class SlideBuilderPreview extends StatelessWidget {
     'Multiple Choice' => 'Choose one or more answers',
     'Word Cloud' => 'Collect short, memorable responses',
     'Rating / Scale' => 'Measure opinions on a scale',
+    'Q&A' => 'Ask and upvote questions from the audience',
+    'Ranking' => 'Show scores from earlier scored questions',
     _ => 'Invite a written response',
   };
 
@@ -289,6 +291,43 @@ class SlideBuilderPreview extends StatelessWidget {
         ],
       ),
     ),
+    'Q&A' => Column(
+      children: [
+        for (final question in [
+          ('What should we focus on next?', 8),
+          ('How will this affect the team?', 5),
+        ])
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .07),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: Colors.white.withValues(alpha: .1)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.thumb_up_outlined,
+                  color: AppColors.lime,
+                  size: 17,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    question.$1,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+                Text(
+                  '${question.$2}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
     'Rating / Scale' => Column(
       children: [
         Row(
@@ -339,6 +378,25 @@ class SlideBuilderPreview extends StatelessWidget {
             ),
           ),
       ],
+    ),
+    'Ranking' => Container(
+      height: 105,
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.leaderboard_outlined,
+            color: AppColors.lime,
+            size: 36,
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Participant leaderboard',
+            style: TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ],
+      ),
     ),
     _ => Container(
       height: 90,

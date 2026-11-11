@@ -158,6 +158,26 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
     }
   }
 
+  Future<void> _setQnaQuestionAnswered(int questionId, bool isAnswered) async {
+    final sessionId = widget.sessionId;
+    if (sessionId == null) return;
+    try {
+      await _api.setQnaQuestionAnswered(
+        widget.presentationId,
+        sessionId,
+        questionId,
+        isAnswered,
+      );
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update Q&A question: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -386,6 +406,7 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       startingQuestion: _startingQuestion,
       onSelectSlide: _selectSlide,
       onStartQuestion: _startQuestion,
+      onSetQnaAnswered: _setQnaQuestionAnswered,
     );
   }
 

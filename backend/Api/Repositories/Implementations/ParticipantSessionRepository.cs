@@ -18,13 +18,18 @@ namespace API.Repositories.Implementations
 				cancellationToken);
 
 		public Task<Participant?> GetParticipantSessionAsync(int participantId, CancellationToken cancellationToken = default) =>
-			_context.Participants.AsNoTracking()
+			_context.Participants.AsTracking()
 				.Include(p => p.Session).ThenInclude(s => s!.Presentation)
 				.Include(p => p.Session).ThenInclude(s => s!.QnaQuestions).ThenInclude(q => q.Participant)
+				.Include(p => p.Session).ThenInclude(s => s!.QnaQuestions).ThenInclude(q => q.Votes)
+				.Include(p => p.Session).ThenInclude(s => s!.Participants)
+				.Include(p => p.Session).ThenInclude(s => s!.Answers)
 				.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
 
 		public Task<Participant?> GetParticipantWithSessionAsync(int participantId, CancellationToken cancellationToken = default) =>
 			_context.Participants.Include(p => p.Session)
+				.ThenInclude(s => s!.QnaQuestions)
+				.ThenInclude(question => question.Votes)
 				.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
 
 		public async Task AddParticipantAsync(Participant participant, CancellationToken cancellationToken = default) =>
@@ -32,6 +37,11 @@ namespace API.Repositories.Implementations
 
 		public async Task AddMessageAsync(QnaQuestion message, CancellationToken cancellationToken = default) =>
 			await _context.QnaQuestions.AddAsync(message, cancellationToken);
+
+		public async Task AddVoteAsync(QnaVote vote, CancellationToken cancellationToken = default) =>
+			await _context.QnaVotes.AddAsync(vote, cancellationToken);
+
+		public void RemoveVote(QnaVote vote) => _context.QnaVotes.Remove(vote);
 
 		public async Task AddAnswerAsync(Answer answer, CancellationToken cancellationToken = default) =>
 			await _context.Answers.AddAsync(answer, cancellationToken);

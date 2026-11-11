@@ -4,7 +4,6 @@ import 'package:mentimeter/core/configs/environment.dart';
 import 'package:mentimeter/core/storage/token_storage.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
-
 /// SignalR subscription for one live session. Events invalidate the local
 /// session snapshot; REST remains the source of truth for reconnect recovery.
 class LiveSessionConnection {
@@ -30,14 +29,15 @@ class LiveSessionConnection {
         .withUrl(
           hubUri.toString(),
           options: HttpConnectionOptions(
-            accessTokenFactory: () async => await TokenStorage().getToken() ?? '',
+            accessTokenFactory: () async =>
+                await TokenStorage().getToken() ?? '',
           ),
         )
         .withAutomaticReconnect(retryDelays: [2000, 5000, 10000, 20000])
         .build();
     _connection = connection;
-    connection.on('SessionChanged', (_) {
-      if (!_disposed) onChanged();
+    connection.on('SessionChanged', (_) async {
+      if (!_disposed) await onChanged();
     });
     connection.onreconnected(({connectionId}) async {
       if (_disposed) return;
@@ -58,6 +58,7 @@ class LiveSessionConnection {
         return;
       }
       await _join(connection, pin);
+      await onChanged();
     } catch (_) {
       if (identical(_connection, connection)) {
         _connection = null;

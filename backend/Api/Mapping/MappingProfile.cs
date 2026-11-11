@@ -54,6 +54,7 @@ namespace API.Mapping
 			CreateMap<Participant, LiveParticipantDTO>();
 			CreateMap<LiveSession, LiveSessionDTO>()
 				.ForMember(dest => dest.Slides, opt => opt.MapFrom(src => src.SlidesSnapshotJson == null ? new List<SlideResponseDTO>() : JsonSerializer.Deserialize<List<SlideResponseDTO>>(src.SlidesSnapshotJson, (JsonSerializerOptions?)null)))
+				.ForMember(dest => dest.QnaQuestions, opt => opt.Ignore())
 				.ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()));
 		}
 	}

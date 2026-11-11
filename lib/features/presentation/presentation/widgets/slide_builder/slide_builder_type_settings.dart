@@ -5,7 +5,6 @@ import 'package:mentimeter/features/presentation/presentation/providers/slide_bu
 
 import 'multiple_choice_question_widget.dart';
 import 'multiple_choice_config.dart';
-import 'open_ended_question_widget.dart';
 import 'rating_scale_question_widget.dart';
 import 'slide_builder_fields.dart';
 import 'word_cloud_question_widget.dart';
@@ -110,13 +109,8 @@ class SlideBuilderTypeSettings extends ConsumerWidget {
           builder.edit();
         },
       ),
-      SlideType.openEnded => OpenEndedQuestionWidget(
-        answerLength: builder.answerLength,
-        onAnswerLengthChanged: (value) {
-          builder.answerLength = value ?? builder.answerLength;
-          builder.edit();
-        },
-      ),
+      SlideType.openEnded => const _QnaQuestionSettings(),
+      SlideType.ranking => const _RankingQuestionSettings(),
     };
 
     return Column(
@@ -154,4 +148,32 @@ class SlideBuilderTypeSettings extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _RankingQuestionSettings extends StatelessWidget {
+  const _RankingQuestionSettings();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Scores are calculated from correct answers on scored questions before this slide.',
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontSize: 13,
+      height: 1.45,
+    ),
+  );
+}
+
+class _QnaQuestionSettings extends StatelessWidget {
+  const _QnaQuestionSettings();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Participants can ask questions and vote for questions from the audience.',
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontSize: 13,
+      height: 1.45,
+    ),
+  );
 }
