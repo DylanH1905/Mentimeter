@@ -19,7 +19,8 @@ class SessionOverviewPage extends ConsumerStatefulWidget {
   final String? sessionName;
 
   @override
-  ConsumerState<SessionOverviewPage> createState() => _SessionOverviewPageState();
+  ConsumerState<SessionOverviewPage> createState() =>
+      _SessionOverviewPageState();
 }
 
 class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
@@ -43,8 +44,18 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
 
   String _formatDate(DateTime date) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final hour = date.hour.toString().padLeft(2, '0');
     final minute = date.minute.toString().padLeft(2, '0');
@@ -82,9 +93,7 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                 },
                 icon: const Icon(Icons.ios_share_rounded, size: 18),
                 label: const Text('Export & Share'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.green,
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppColors.green),
               ),
             ),
         ],
@@ -103,11 +112,18 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.coral),
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        size: 48,
+                        color: AppColors.coral,
+                      ),
                       const SizedBox(height: 12),
                       const Text(
                         'Could not load session report.',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -140,7 +156,10 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                   .read(sessionReportControllerProvider.notifier)
                   .load(widget.sessionId),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 24,
+                ),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 960),
@@ -150,7 +169,11 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                         // Header date
                         Row(
                           children: [
-                            const Icon(Icons.schedule_rounded, size: 16, color: AppColors.muted),
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 16,
+                              color: AppColors.muted,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               'Conducted on ${_formatDate(report.startedAt)}',
@@ -257,7 +280,9 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                               border: Border.all(color: AppColors.border),
                             ),
                             child: const Center(
-                              child: Text('No question results recorded for this session.'),
+                              child: Text(
+                                'No question results recorded for this session.',
+                              ),
                             ),
                           )
                         else
@@ -265,7 +290,8 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: report.slideResults.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
                             itemBuilder: (context, index) {
                               final slide = report.slideResults[index];
                               return _SlideResultCard(
@@ -292,11 +318,17 @@ class _SessionOverviewPageState extends ConsumerState<SessionOverviewPage> {
                           decoration: BoxDecoration(
                             color: AppColors.lime.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.green.withOpacity(0.3)),
+                            border: Border.all(
+                              color: AppColors.green.withOpacity(0.3),
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.file_download_outlined, color: AppColors.green, size: 32),
+                              const Icon(
+                                Icons.file_download_outlined,
+                                color: AppColors.green,
+                                size: 32,
+                              ),
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Column(
@@ -367,12 +399,13 @@ class _SlideResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final responseRate = participantCount > 0
-        ? ((slide.totalResponses / participantCount) * 100).clamp(0, 100).toInt()
+        ? ((slide.totalResponses / participantCount) * 100)
+              .clamp(0, 100)
+              .toInt()
         : 0;
 
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppColors.border),
@@ -406,7 +439,9 @@ class _SlideResultCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          slide.question.isEmpty ? 'Untitled Question' : slide.question,
+                          slide.question.isEmpty
+                              ? 'Untitled Question'
+                              : slide.question,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AppColors.ink,
@@ -430,10 +465,7 @@ class _SlideResultCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
-                    Icons.bar_chart_rounded,
-                    color: AppColors.green,
-                  ),
+                  const Icon(Icons.bar_chart_rounded, color: AppColors.green),
                 ],
               ),
             ],

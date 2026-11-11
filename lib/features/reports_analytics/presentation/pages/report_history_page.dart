@@ -33,8 +33,18 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
 
   String _formatDate(DateTime date) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final hour = date.hour.toString().padLeft(2, '0');
     final minute = date.minute.toString().padLeft(2, '0');
@@ -60,7 +70,9 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
 
     final filteredSessions = state.sessions.where((session) {
       if (_searchQuery.isEmpty) return true;
-      return session.presentationName.toLowerCase().contains(_searchQuery.toLowerCase());
+      return session.presentationName.toLowerCase().contains(
+        _searchQuery.toLowerCase(),
+      );
     }).toList();
 
     return Scaffold(
@@ -94,10 +106,14 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
                   child: TextField(
                     controller: _searchController,
-                    onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                    onChanged: (val) =>
+                        setState(() => _searchQuery = val.trim()),
                     decoration: InputDecoration(
                       hintText: 'Search session reports...',
-                      prefixIcon: const Icon(Icons.search_rounded, color: AppColors.muted),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: AppColors.muted,
+                      ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.clear_rounded),
@@ -117,7 +133,10 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
                         borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(color: AppColors.border),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
                     ),
                   ),
                 ),
@@ -135,7 +154,11 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.error_outline_rounded, size: 48, color: AppColors.coral),
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 48,
+                                  color: AppColors.coral,
+                                ),
                                 const SizedBox(height: 12),
                                 Text(
                                   'Could not load reports history.',
@@ -145,12 +168,17 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
                                 Text(
                                   state.error!,
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(color: AppColors.muted),
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                  ),
                                 ),
                                 const SizedBox(height: 16),
                                 FilledButton.icon(
                                   onPressed: () => ref
-                                      .read(sessionHistoryControllerProvider.notifier)
+                                      .read(
+                                        sessionHistoryControllerProvider
+                                            .notifier,
+                                      )
                                       .load(),
                                   icon: const Icon(Icons.refresh_rounded),
                                   label: const Text('Retry'),
@@ -201,13 +229,16 @@ class _ReportHistoryPageState extends ConsumerState<ReportHistoryPage> {
                         child: ListView.separated(
                           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                           itemCount: filteredSessions.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final session = filteredSessions[index];
                             return _SessionHistoryCard(
                               session: session,
                               formattedDate: _formatDate(session.startedAt),
-                              formattedDuration: _formatDuration(session.duration),
+                              formattedDuration: _formatDuration(
+                                session.duration,
+                              ),
                               onTap: () {
                                 context.push(
                                   '/reports/sessions/${session.sessionId}',
@@ -250,7 +281,6 @@ class _SessionHistoryCard extends StatelessWidget {
 
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -346,7 +376,9 @@ class _SessionHistoryCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: session.completionRate,
                   backgroundColor: AppColors.border,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.green),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.green,
+                  ),
                   minHeight: 5,
                 ),
               ),
@@ -359,11 +391,7 @@ class _SessionHistoryCard extends StatelessWidget {
 }
 
 class _MetricBadge extends StatelessWidget {
-  const _MetricBadge({
-    required this.icon,
-    required this.label,
-    this.color,
-  });
+  const _MetricBadge({required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;
