@@ -27,6 +27,7 @@ namespace API.Extensions
 			 services.AddScoped<IPresentationRepository, PresentationRepository>();
 			 services.AddScoped<ISlideRepository, SlideRepository>();
              services.AddScoped<IParticipantSessionRepository, ParticipantSessionRepository>();
+             services.AddScoped<IReportRepository, ReportRepository>();
 
             // Business services
              services.AddScoped<IUserService, UserService>();
@@ -34,6 +35,7 @@ namespace API.Extensions
 			 services.AddScoped<ILiveSessionService, LiveSessionService>();
 			 services.AddScoped<ILiveSessionRepository, LiveSessionRepository>();
              services.AddScoped<IParticipantSessionService, ParticipantSessionService>();
+             services.AddScoped<IReportService, ReportService>();
 
             return services;
         }

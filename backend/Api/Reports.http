@@ -1,0 +1,31 @@
+@baseUrl = http://localhost:5180
+@token = replace-with-host-jwt
+@sessionId = 1
+@shareToken = replace-with-share-token
+
+### List ended sessions owned by the authenticated host
+GET {{baseUrl}}/api/reports/sessions
+Authorization: Bearer {{token}}
+
+### Get analytics for an owned ended session
+GET {{baseUrl}}/api/reports/sessions/{{sessionId}}
+Authorization: Bearer {{token}}
+
+### Create or retrieve a public report share token
+POST {{baseUrl}}/api/reports/sessions/{{sessionId}}/share
+Authorization: Bearer {{token}}
+
+### Read a report using its share token (no authentication required)
+GET {{baseUrl}}/api/reports/shared/{{shareToken}}
+
+### Revoke public report access
+DELETE {{baseUrl}}/api/reports/sessions/{{sessionId}}/share
+Authorization: Bearer {{token}}
+
+### Export an Excel-compatible CSV
+GET {{baseUrl}}/api/reports/sessions/{{sessionId}}/export?format=csv
+Authorization: Bearer {{token}}
+
+### Export a PDF report
+GET {{baseUrl}}/api/reports/sessions/{{sessionId}}/export?format=pdf
+Authorization: Bearer {{token}}

@@ -13,6 +13,8 @@ namespace BusinessObjects.Models
         [Required]
         public int ParticipantId { get; set; }
 
+        public int? SlideId { get; set; }
+
         [Required, MaxLength(1000)]
         public string Content { get; set; } = string.Empty;
 
@@ -27,6 +29,9 @@ namespace BusinessObjects.Models
 
         [ForeignKey(nameof(ParticipantId))]
         public Participant? Participant { get; set; }
+
+        [ForeignKey(nameof(SlideId))]
+        public Slide? Slide { get; set; }
 
         public ICollection<QnaVote> Votes { get; set; } = new List<QnaVote>();
     }

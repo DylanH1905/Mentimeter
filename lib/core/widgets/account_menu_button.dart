@@ -20,7 +20,9 @@ class AccountMenuButton extends ConsumerWidget {
       tooltip: 'Account menu',
       position: PopupMenuPosition.under,
       onSelected: (value) async {
-        if (value == 'settings') {
+        if (value == 'reports') {
+          context.go('/reports');
+        } else if (value == 'settings') {
           context.go('/profile');
         } else if (value == 'sign_out') {
           await ref.read(authControllerProvider.notifier).logout();
@@ -28,6 +30,16 @@ class AccountMenuButton extends ConsumerWidget {
         }
       },
       itemBuilder: (_) => const [
+        PopupMenuItem(
+          value: 'reports',
+          child: Row(
+            children: [
+              Icon(Icons.analytics_outlined),
+              SizedBox(width: 10),
+              Text('Reports & History'),
+            ],
+          ),
+        ),
         PopupMenuItem(
           value: 'settings',
           child: Row(

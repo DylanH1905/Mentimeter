@@ -85,6 +85,10 @@ namespace API.Migrations
                     b.Property<int>("PresentationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ReportShareToken")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("SlidesSnapshotJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -109,6 +113,10 @@ namespace API.Migrations
                         .IsUnique();
 
                     b.HasIndex("PresentationId");
+
+                    b.HasIndex("ReportShareToken")
+                        .IsUnique()
+                        .HasFilter("[ReportShareToken] IS NOT NULL");
 
                     b.ToTable("LiveSessions");
                 });
@@ -236,10 +244,10 @@ namespace API.Migrations
                     b.Property<bool>("IsApproved")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsQna")
+                    b.Property<bool>("IsPinned")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IsPinned")
+                    b.Property<bool>("IsQna")
                         .HasColumnType("bit");
 
                     b.Property<int>("ParticipantId")
@@ -248,11 +256,16 @@ namespace API.Migrations
                     b.Property<int>("SessionId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SlideId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ParticipantId");
 
                     b.HasIndex("SessionId");
+
+                    b.HasIndex("SlideId");
 
                     b.ToTable("QnaQuestions");
                 });
@@ -477,9 +490,16 @@ namespace API.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("BusinessObjects.Models.Slide", "Slide")
+                        .WithMany()
+                        .HasForeignKey("SlideId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Participant");
 
                     b.Navigation("Session");
+
+                    b.Navigation("Slide");
                 });
 
             modelBuilder.Entity("BusinessObjects.Models.QnaVote", b =>

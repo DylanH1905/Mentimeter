@@ -245,6 +245,7 @@ namespace API.Services.Implementations
 			{
 				SessionId = participant.SessionId,
 				ParticipantId = participant.Id,
+				SlideId = session.CurrentSlideId,
 				Content = content,
 				IsApproved = true,
 				IsQna = true,

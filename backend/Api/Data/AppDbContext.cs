@@ -59,9 +59,20 @@ namespace API.Data
 				.HasIndex(session => session.Pin)
 				.IsUnique();
 
+			modelBuilder.Entity<LiveSession>()
+				.HasIndex(session => session.ReportShareToken)
+				.IsUnique()
+				.HasFilter("[ReportShareToken] IS NOT NULL");
+
 			modelBuilder.Entity<QnaVote>()
 				.HasIndex(vote => new { vote.QnaQuestionId, vote.ParticipantId })
 				.IsUnique();
+
+			modelBuilder.Entity<QnaQuestion>()
+				.HasOne(question => question.Slide)
+				.WithMany()
+				.HasForeignKey(question => question.SlideId)
+				.OnDelete(DeleteBehavior.NoAction);
 
 			modelBuilder.Entity<Presentation>()
 				.HasOne(presentation => presentation.Owner)

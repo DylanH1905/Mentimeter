@@ -30,6 +30,9 @@ namespace BusinessObjects.Models
         // Immutable copy of the presentation slides captured when this session starts.
         public string SlidesSnapshotJson { get; set; } = "[]";
 
+        [MaxLength(64)]
+        public string? ReportShareToken { get; set; }
+
         [ForeignKey(nameof(PresentationId))]
         public Presentation? Presentation { get; set; }
 
