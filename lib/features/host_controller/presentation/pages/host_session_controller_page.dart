@@ -10,8 +10,8 @@ import '../../data/api/live_api.dart';
 import '../../../../core/network/live_session_connection.dart';
 import '../../domain/entities/live_entity.dart';
 import '../../../presentation/data/models/slide_model.dart';
-import '../../../presentation/presentation/widgets/question_countdown.dart';
-import '../../../reports_analytics/presentation/widgets/report_bar_chart.dart';
+import '../widgets/host_active_slide_widget.dart';
+import '../widgets/host_participant_list_widget.dart';
 
 class HostSessionControllerPage extends StatefulWidget {
   const HostSessionControllerPage({
@@ -38,6 +38,7 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   Object? _error;
   bool _ending = false;
   bool _starting = false;
+  bool _startingQuestion = false;
   bool _showChat = true;
   late final LiveSessionConnection _liveConnection = LiveSessionConnection(
     onChanged: _refresh,
@@ -136,6 +137,24 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not change slide: $error')),
         );
+    }
+  }
+
+  Future<void> _startQuestion() async {
+    final sessionId = widget.sessionId;
+    if (sessionId == null || _startingQuestion) return;
+    setState(() => _startingQuestion = true);
+    try {
+      await _api.startQuestion(widget.presentationId, sessionId);
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start question: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _startingQuestion = false);
     }
   }
 
@@ -267,7 +286,9 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
         ),
       );
       final inviteCard = _participantInviteCard(theme, pin);
-      final attendees = _participantList(theme, session.participants);
+      final attendees = HostParticipantListWidget(
+        participants: session.participants,
+      );
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
@@ -345,59 +366,6 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
     );
   }
 
-  Widget _participantList(
-    ThemeData theme,
-    List<LiveParticipant> participants,
-  ) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Participants', style: theme.textTheme.titleLarge),
-              ),
-              Chip(label: Text('${participants.length}')),
-            ],
-          ),
-          const Divider(),
-          if (participants.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Center(child: Text('Waiting for people to join…')),
-            )
-          else
-            ...participants.map(
-              (participant) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundImage:
-                      participant.avatarUrl == null ||
-                          !participant.avatarUrl!.startsWith('http')
-                      ? null
-                      : NetworkImage(participant.avatarUrl!),
-                  child:
-                      participant.avatarUrl != null &&
-                          !participant.avatarUrl!.startsWith('http')
-                      ? Text(participant.avatarUrl!)
-                      : participant.avatarUrl == null
-                      ? Text(
-                          participant.nickname.isEmpty
-                              ? '?'
-                              : participant.nickname[0].toUpperCase(),
-                        )
-                      : null,
-                ),
-                title: Text(participant.nickname),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-
   Widget _activeSlide(ThemeData theme) {
     final slide = _session?.currentSlide;
     if (slide == null) {
@@ -409,224 +377,15 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
         color: theme.colorScheme.primary,
       );
     }
-    final slides = _slides;
-    final currentIndex = slides.indexWhere((item) => item.id == slide.id);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Slide ${currentIndex < 0 ? 1 : currentIndex + 1} of ${slides.length}',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Previous slide',
-                    onPressed: currentIndex > 0
-                        ? () => _selectSlide(slides[currentIndex - 1])
-                        : null,
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  ),
-                  IconButton(
-                    tooltip: 'Next slide',
-                    onPressed:
-                        currentIndex >= 0 && currentIndex < slides.length - 1
-                        ? () => _selectSlide(slides[currentIndex + 1])
-                        : null,
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                  ),
-                ],
-              ),
-              if (slides.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 44,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: slides.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) => ChoiceChip(
-                      label: Text('Slide ${index + 1}'),
-                      selected: slides[index].id == slide.id,
-                      onSelected: (_) => _selectSlide(slides[index]),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(40),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.circle,
-                                    size: 12,
-                                    color: theme.colorScheme.error,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'LIVE',
-                                    style: theme.textTheme.labelLarge,
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    slide.type
-                                        .replaceAll('_', ' ')
-                                        .toUpperCase(),
-                                    style: theme.textTheme.labelLarge,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 42),
-                              Text(
-                                slide.question,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.headlineLarge,
-                              ),
-                              if ((slide.configuration['questionTimeSeconds']
-                                          as int? ??
-                                      0) >
-                                  0) ...[
-                                const SizedBox(height: 20),
-                                Center(
-                                  child: QuestionCountdown(
-                                    key: ValueKey(slide.id),
-                                    durationInSeconds:
-                                        slide.configuration[
-                                                'questionTimeSeconds']
-                                            as int,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 32),
-                              if (slide.type == 'word_cloud') ...[
-                                Text(
-                                  '${_session!.wordCloudWords.length} responses',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                const SizedBox(height: 12),
-                                Flexible(
-                                  fit: FlexFit.loose,
-                                  child: SingleChildScrollView(
-                                    child: ReportWordCloud(
-                                      words: _session!.wordCloudWords,
-                                    ),
-                                  ),
-                                ),
-                              ] else if (slide.configuration['options'] is List)
-                                ...((slide.configuration['options'] as List)
-                                    .asMap()
-                                    .entries
-                                    .map((entry) {
-                                      final imageUrls =
-                                          slide.configuration['optionImageUrls']
-                                              as List? ??
-                                          const [];
-                                      final imageUrl =
-                                          entry.key < imageUrls.length
-                                          ? imageUrls[entry.key]
-                                          : null;
-                                      return Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 10,
-                                        ),
-                                        child: Card(
-                                          child: ListTile(
-                                            leading: CircleAvatar(
-                                              child: Text('${entry.key + 1}'),
-                                            ),
-                                            title: Text(entry.value.toString()),
-                                            subtitle:
-                                                imageUrl is String &&
-                                                    imageUrl.isNotEmpty
-                                                ? Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          top: 8,
-                                                        ),
-                                                    child: Image.network(
-                                                      imageUrl,
-                                                      height: 100,
-                                                      fit: BoxFit.contain,
-                                                      alignment:
-                                                          Alignment.centerLeft,
-                                                      errorBuilder: (_, _, _) =>
-                                                          const Icon(
-                                                            Icons
-                                                                .broken_image_outlined,
-                                                          ),
-                                                    ),
-                                                  )
-                                                : null,
-                                          ),
-                                        ),
-                                      );
-                                    })),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_showChat) ...[
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 280,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Chat', style: theme.textTheme.titleLarge),
-                                const Divider(),
-                                Expanded(
-                                  child: _session!.messages.isEmpty
-                                      ? const Center(
-                                          child: Text('No messages yet.'),
-                                        )
-                                      : ListView(
-                                          children: _session!.messages
-                                              .map(
-                                                (message) => ListTile(
-                                                  contentPadding:
-                                                      EdgeInsets.zero,
-                                                  title: Text(message.name),
-                                                  subtitle: Text(
-                                                    message.content,
-                                                  ),
-                                                ),
-                                              )
-                                              .toList(),
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+
+    return HostActiveSlideWidget(
+      slide: slide,
+      slides: _slides,
+      session: _session!,
+      showChat: _showChat,
+      startingQuestion: _startingQuestion,
+      onSelectSlide: _selectSlide,
+      onStartQuestion: _startQuestion,
     );
   }
 

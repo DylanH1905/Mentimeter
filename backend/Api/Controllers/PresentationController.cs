@@ -219,6 +219,31 @@ namespace API.Controllers
 			return Ok();
 		}
 
+		[HttpPost("{id:int}/sessions/{sessionId:int}/questions/start")]
+		[Authorize(Roles = "ADMIN, HOST")]
+		public async Task<IActionResult> StartQuestion(int id, int sessionId, CancellationToken cancellationToken)
+		{
+			if (!await OwnsPresentation(id, cancellationToken)) return NotFound();
+			var session = await _liveSessionService.GetSessionByIdAsync(sessionId, cancellationToken);
+			if (session == null || session.PresentationId != id) return NotFound();
+
+			try
+			{
+				await _liveSessionService.StartQuestionAsync(sessionId, cancellationToken);
+			}
+			catch (InvalidOperationException exception)
+			{
+				return BadRequest(exception.Message);
+			}
+			catch (KeyNotFoundException)
+			{
+				return NotFound();
+			}
+
+			await _liveHub.Clients.Group(LiveSessionHub.GroupName(sessionId)).SendAsync("SessionChanged", cancellationToken);
+			return Ok();
+		}
+
 		private async Task<bool> OwnsPresentation(int id, CancellationToken cancellationToken)
 		{
 			var isAdmin = User.IsInRole("ADMIN");

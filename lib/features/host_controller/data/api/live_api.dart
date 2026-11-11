@@ -1,9 +1,12 @@
 import '../models/live_model.dart';
+
 import 'package:mentimeter/core/network/base_api.dart';
 
 class LiveApi extends BaseApi {
   Future<LiveModel> getCurrentSession(String presentationId) async {
-    final response = await get('/presentations/$presentationId/sessions/current');
+    final response = await get(
+      '/presentations/$presentationId/sessions/current',
+    );
     if (response is! Map<String, dynamic>) {
       throw const FormatException('Unexpected live session response.');
     }
@@ -11,7 +14,9 @@ class LiveApi extends BaseApi {
   }
 
   Future<LiveModel> getSession(String presentationId, String sessionId) async {
-    final response = await get('/presentations/$presentationId/sessions/$sessionId');
+    final response = await get(
+      '/presentations/$presentationId/sessions/$sessionId',
+    );
     if (response is! Map<String, dynamic>) {
       throw const FormatException('Unexpected live session response.');
     }
@@ -30,8 +35,17 @@ class LiveApi extends BaseApi {
     await delete('/presentations/$presentationId/sessions/$sessionId');
   }
 
-  Future<void> startPresentation(String presentationId, String sessionId) async {
+  Future<void> startPresentation(
+    String presentationId,
+    String sessionId,
+  ) async {
     await post('/presentations/$presentationId/sessions/$sessionId/start');
+  }
+
+  Future<void> startQuestion(String presentationId, String sessionId) async {
+    await post(
+      '/presentations/$presentationId/sessions/$sessionId/questions/start',
+    );
   }
 
   Future<void> setCurrentSlide(
@@ -39,6 +53,8 @@ class LiveApi extends BaseApi {
     String sessionId,
     int slideId,
   ) async {
-    await put('/presentations/$presentationId/sessions/$sessionId/slides/$slideId/current');
+    await put(
+      '/presentations/$presentationId/sessions/$sessionId/slides/$slideId/current',
+    );
   }
 }

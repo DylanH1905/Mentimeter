@@ -12,5 +12,6 @@ namespace API.Services.Interfaces
 		Task<LiveSessionDTO?> GetSessionByPinAsync(string pin, CancellationToken cancellationToken = default);
 		Task EndSessionAsync(int sessionId, CancellationToken cancellationToken = default);
 		Task ActivateSessionAsync(int sessionId, int slideId, CancellationToken cancellationToken = default);
+		Task StartQuestionAsync(int sessionId, CancellationToken cancellationToken = default);
 	}
 }

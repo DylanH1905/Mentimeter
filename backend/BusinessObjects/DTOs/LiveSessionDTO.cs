@@ -11,6 +11,7 @@ namespace BusinessObjects.DTOs.Presentations
 		public string Status { get; set; } = "Waiting";
 		public int? CurrentSlideId { get; set; }
 		public SlideResponseDTO? CurrentSlide { get; set; }
+		public bool IsAcceptingAnswers { get; set; }
 		public List<string> WordCloudWords { get; set; } = new();
 		public List<LiveParticipantDTO> Participants { get; set; } = new();
 		public List<LiveChatMessageDTO> Messages { get; set; } = new();
@@ -52,6 +53,7 @@ namespace BusinessObjects.DTOs.Presentations
 	{
 		public string Status { get; set; } = string.Empty;
 		public string PresentationName { get; set; } = string.Empty;
+		public bool IsAcceptingAnswers { get; set; }
 		public ParticipantCurrentSlideDTO? CurrentSlide { get; set; }
 		public List<ParticipantMessageDTO> Messages { get; set; } = new();
 	}

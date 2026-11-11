@@ -10,6 +10,7 @@ class LiveModel extends LiveEntity {
     super.isActive = false,
     super.pin,
     super.status,
+    super.isAcceptingAnswers,
     super.currentSlide,
     super.participants,
     super.slidesSnapshotJson,
@@ -47,6 +48,9 @@ class LiveModel extends LiveEntity {
       isActive: status.toLowerCase() == 'active',
       pin: (json['pin'] ?? json['Pin'])?.toString(),
       status: status,
+      isAcceptingAnswers:
+          (json['isAcceptingAnswers'] ?? json['IsAcceptingAnswers']) as bool? ??
+          true,
       currentSlide: currentSlide,
       participants:
           ((json['participants'] ?? json['Participants']) as List? ?? const [])

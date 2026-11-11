@@ -161,6 +161,10 @@ class _ParticipantSessionPageState
     final slide = slideJson is Map<String, dynamic>
         ? SlideModel.fromJson(slideJson)
         : null;
+    final isAcceptingAnswers =
+        (session?['isAcceptingAnswers'] ?? session?['IsAcceptingAnswers'])
+            as bool? ??
+        true;
     return Scaffold(
       appBar: AppBar(
         title: Text((session?['presentationName'] ?? 'Audience').toString()),
@@ -183,6 +187,11 @@ class _ParticipantSessionPageState
                               Icons.slideshow_outlined,
                               'Waiting for the next slide…',
                             )
+                          : _hasQuestionTimer(slide) && !isAcceptingAnswers
+                          ? _statusPanel(
+                              Icons.hourglass_top_rounded,
+                              'The host will start the question soon…',
+                            )
                           : _activeSession(slide, session),
                     _ => _statusPanel(
                       Icons.hourglass_top,
@@ -194,6 +203,10 @@ class _ParticipantSessionPageState
       ),
     );
   }
+
+  bool _hasQuestionTimer(SlideModel slide) =>
+      ((slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0) >
+      0;
 
   Widget _loading(String? error) => Center(
     child: error == null

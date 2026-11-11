@@ -47,6 +47,7 @@ namespace API.Services.Implementations
 			{
 				Status = session.Status.ToString(),
 				PresentationName = session.Presentation?.Title ?? "Live session",
+				IsAcceptingAnswers = session.IsAcceptingAnswers,
 				CurrentSlide = GetCurrentSlide(session),
 				Messages = session.QnaQuestions.OrderBy(q => q.CreatedAt).Select(q => new ParticipantMessageDTO
 				{

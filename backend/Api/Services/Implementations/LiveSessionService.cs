@@ -74,6 +74,7 @@ namespace Api.Services.Implementations
 			result.Status = session.Status.ToString();
 			result.CurrentSlideId = session.CurrentSlideId;
 			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
+			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
 			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
 			result.Participants = session.Participants
 				.OrderBy(p => p.JoinedAt)
@@ -98,6 +99,7 @@ namespace Api.Services.Implementations
 			result.Status = session.Status.ToString();
 			result.CurrentSlideId = session.CurrentSlideId;
 			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
+			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
 			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
 			result.Participants = session.Participants
 				.OrderBy(p => p.JoinedAt)
@@ -171,12 +173,49 @@ namespace Api.Services.Implementations
 				throw new KeyNotFoundException($"No live session found with ID {sessionId}.");
 			}
 
+			var slides = JsonSerializer.Deserialize<List<SlideResponseDTO>>(session.SlidesSnapshotJson)
+				?? new List<SlideResponseDTO>();
+			var slide = slides.FirstOrDefault(item => item.Id == slideId);
+			if (slide == null)
+				throw new KeyNotFoundException($"No slide found with ID {slideId} in this session.");
+
 			session.Status = BusinessObjects.Enums.LiveSessionStatus.Active;
 			session.CurrentSlideId = slideId;
+			session.IsAcceptingAnswers = !HasQuestionTimer(slide);
 			
 			_liveSessionRepository.Update(session);
 
 			await _liveSessionRepository.SaveChangesAsync(cancellationToken);
+		}
+
+		public async Task StartQuestionAsync(int sessionId, CancellationToken cancellationToken = default)
+		{
+			var session = await _liveSessionRepository.GetByIdAsync(sessionId, cancellationToken: cancellationToken);
+			if (session == null)
+				throw new KeyNotFoundException($"No live session found with ID {sessionId}.");
+			if (session.Status != BusinessObjects.Enums.LiveSessionStatus.Active ||
+				session.CurrentSlideId == null)
+				throw new InvalidOperationException("There is no active question to start.");
+
+			var slides = JsonSerializer.Deserialize<List<SlideResponseDTO>>(session.SlidesSnapshotJson)
+				?? new List<SlideResponseDTO>();
+			var slide = slides.FirstOrDefault(item => item.Id == session.CurrentSlideId.Value);
+			if (slide == null)
+				throw new KeyNotFoundException($"No slide found with ID {session.CurrentSlideId.Value} in this session.");
+			if (!HasQuestionTimer(slide))
+				throw new InvalidOperationException("This question does not have a timer.");
+
+			session.IsAcceptingAnswers = true;
+			_liveSessionRepository.Update(session);
+			await _liveSessionRepository.SaveChangesAsync(cancellationToken);
+		}
+
+		private static bool HasQuestionTimer(SlideResponseDTO slide)
+		{
+			using var configuration = JsonDocument.Parse(slide.ConfigurationJson ?? "{}");
+			return configuration.RootElement.TryGetProperty("questionTimeSeconds", out var seconds) &&
+				seconds.TryGetInt32(out var duration) &&
+				duration > 0;
 		}
 
 		public async Task<LiveSessionDTO?> GetSessionByPinAsync(string pin, CancellationToken cancellationToken = default)
@@ -193,6 +232,7 @@ namespace Api.Services.Implementations
 			result.Status = session.Status.ToString();
 			result.CurrentSlideId = session.CurrentSlideId;
 			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
+			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
 			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
 			result.Participants = session.Participants
 				.OrderBy(p => p.JoinedAt)

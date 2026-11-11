@@ -24,6 +24,7 @@ class LiveEntity {
   final bool isActive;
   final String? pin;
   final String status;
+  final bool isAcceptingAnswers;
   final SlideModel? currentSlide;
   final List<LiveParticipant> participants;
   final String slidesSnapshotJson;
@@ -36,6 +37,7 @@ class LiveEntity {
     this.isActive = false,
     this.pin,
     this.status = 'Waiting',
+    this.isAcceptingAnswers = true,
     this.currentSlide,
     this.participants = const [],
     this.slidesSnapshotJson = '[]',
