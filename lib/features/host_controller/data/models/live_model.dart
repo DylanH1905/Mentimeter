@@ -17,6 +17,7 @@ class LiveModel extends LiveEntity {
     super.slidesSnapshotJson,
     super.messages,
     super.wordCloudWords,
+    super.optionCounts,
     super.qnaQuestions,
   });
 
@@ -90,6 +91,11 @@ class LiveModel extends LiveEntity {
           ((json['wordCloudWords'] ?? json['WordCloudWords']) as List? ??
                   const [])
               .map((word) => word.toString())
+              .toList(),
+      optionCounts:
+          ((json['optionCounts'] ?? json['OptionCounts']) as List? ?? const [])
+              .whereType<num>()
+              .map((count) => count.toInt())
               .toList(),
       qnaQuestions:
           ((json['qnaQuestions'] ?? json['QnaQuestions']) as List? ?? const [])

@@ -33,6 +33,7 @@ class LiveEntity {
   final String slidesSnapshotJson;
   final List<LiveChatMessage> messages;
   final List<String> wordCloudWords;
+  final List<int> optionCounts;
   final List<QnaQuestionModel> qnaQuestions;
 
   const LiveEntity({
@@ -47,6 +48,7 @@ class LiveEntity {
     this.slidesSnapshotJson = '[]',
     this.messages = const [],
     this.wordCloudWords = const [],
+    this.optionCounts = const [],
     this.qnaQuestions = const [],
   });
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../presentation/data/models/slide_model.dart';
-import '../../../presentation/presentation/widgets/question_countdown.dart';
 import '../../domain/entities/live_entity.dart';
-import 'host_participant_list_widget.dart';
-import 'question_types/host_question_responses_widget.dart';
+import 'host_live_chat_panel.dart';
+import 'host_live_slide_canvas.dart';
+import 'host_live_slide_navigation.dart';
+import 'host_moderator_controls.dart';
+import 'host_moderator_live_preview.dart';
 
 class HostActiveSlideWidget extends StatelessWidget {
   const HostActiveSlideWidget({
@@ -12,187 +14,180 @@ class HostActiveSlideWidget extends StatelessWidget {
     required this.slide,
     required this.slides,
     required this.session,
+    required this.joinPin,
     required this.showChat,
     required this.startingQuestion,
+    required this.ending,
+    required this.isFullscreen,
     required this.onSelectSlide,
     required this.onStartQuestion,
     required this.onSetQnaAnswered,
+    required this.onToggleChat,
+    required this.onToggleFullscreen,
+    required this.onEndSession,
+    required this.onShowJoinCode,
   });
 
   final SlideModel slide;
   final List<SlideModel> slides;
   final LiveEntity session;
+  final String? joinPin;
   final bool showChat;
   final bool startingQuestion;
+  final bool ending;
+  final bool isFullscreen;
   final ValueChanged<SlideModel> onSelectSlide;
   final VoidCallback onStartQuestion;
   final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
+  final VoidCallback onToggleChat;
+  final VoidCallback onToggleFullscreen;
+  final VoidCallback onEndSession;
+  final VoidCallback onShowJoinCode;
 
   @override
-  Widget build(BuildContext context) {
-    if (_hasQuestionTimer(slide) && !session.isAcceptingAnswers) {
-      return _questionLobby(context);
-    }
-    return _activeSlide(context);
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final currentIndex = slides.indexWhere((item) => item.id == slide.id);
+      final questionTimeSeconds =
+          (slide.configuration['questionTimeSeconds'] as num?)
+              ?.toInt() ??
+          0;
+      final canStartQuestion =
+          questionTimeSeconds > 0 && !session.isAcceptingAnswers;
+      return constraints.maxWidth < 760
+          ? _moderatorView(currentIndex, canStartQuestion)
+          : _presentationView(
+              currentIndex,
+              questionTimeSeconds,
+              canStartQuestion,
+            );
+    },
+  );
 
-  bool _hasQuestionTimer(SlideModel slide) =>
-      ((slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0) > 0;
-
-  Widget _activeSlide(BuildContext context) {
-    final theme = Theme.of(context);
-    final currentIndex = slides.indexWhere((item) => item.id == slide.id);
-    final questionTimeSeconds =
-        (slide.configuration['questionTimeSeconds'] as int?) ?? 0;
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+  Widget _presentationView(
+    int currentIndex,
+    int questionTimeSeconds,
+    bool canStartQuestion,
+  ) {
+    final previousEnabled = currentIndex > 0;
+    final nextEnabled = currentIndex >= 0 && currentIndex < slides.length - 1;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: HostLiveSlideCanvas(
+            slide: slide,
+            slideNumber: currentIndex < 0 ? 1 : currentIndex + 1,
+            slideCount: slides.length,
+            session: session,
+            questionTimeSeconds: questionTimeSeconds,
+            onSetQnaAnswered: onSetQnaAnswered,
+          ),
+        ),
+        Positioned(
+          left: 18,
+          top: 16,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _slideNavigation(theme, currentIndex),
-              const SizedBox(height: 12),
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(40),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.circle,
-                                    size: 12,
-                                    color: theme.colorScheme.error,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'LIVE',
-                                    style: theme.textTheme.labelLarge,
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    slide.type == 'open_ended'
-                                        ? 'Q&A'
-                                        : slide.type
-                                              .replaceAll('_', ' ')
-                                              .toUpperCase(),
-                                    style: theme.textTheme.labelLarge,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 42),
-                              Text(
-                                slide.question,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.headlineLarge,
-                              ),
-                              if (questionTimeSeconds > 0) ...[
-                                const SizedBox(height: 20),
-                                Center(
-                                  child: QuestionCountdown(
-                                    key: ValueKey(slide.id),
-                                    durationInSeconds: questionTimeSeconds,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 32),
-                              HostQuestionResponsesWidget(
-                                slide: slide,
-                                session: session,
-                                onSetQnaAnswered: onSetQnaAnswered,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconButton.filled(
+                    tooltip: showChat ? 'Hide chat' : 'Show chat',
+                    onPressed: onToggleChat,
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xCC29372E),
+                      foregroundColor: Colors.white,
                     ),
-                    if (showChat) ...[
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 280,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('Chat', style: theme.textTheme.titleLarge),
-                                const Divider(),
-                                Expanded(
-                                  child: session.messages.isEmpty
-                                      ? const Center(
-                                          child: Text('No messages yet.'),
-                                        )
-                                      : ListView(
-                                          children: session.messages
-                                              .map(
-                                                (message) => ListTile(
-                                                  contentPadding:
-                                                      EdgeInsets.zero,
-                                                  title: Text(message.name),
-                                                  subtitle: Text(
-                                                    message.content,
-                                                  ),
-                                                ),
-                                              )
-                                              .toList(),
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    icon: Icon(
+                      showChat ? Icons.chat_rounded : Icons.chat_outlined,
+                    ),
+                  ),
+                  if (showChat) ...[
+                    const SizedBox(height: 8),
+                    HostLiveChatPanel(messages: session.messages),
                   ],
+                ],
+              ),
+              if (joinPin != null && joinPin!.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: onShowJoinCode,
+                  icon: const Icon(Icons.qr_code_2_rounded),
+                  label: const Text('Join code'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white38),
+                    backgroundColor: const Color(0xCC29372E),
+                  ),
                 ),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          top: 16,
+          right: 18,
+          child: Row(
+            children: [
+              IconButton.filled(
+                tooltip: isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen',
+                onPressed: onToggleFullscreen,
+                style: IconButton.styleFrom(
+                  backgroundColor: const Color(0xCC29372E),
+                  foregroundColor: Colors.white,
+                ),
+                icon: Icon(
+                  isFullscreen
+                      ? Icons.fullscreen_exit_rounded
+                      : Icons.fullscreen_rounded,
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonalIcon(
+                onPressed: ending ? null : onEndSession,
+                icon: ending
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.stop_circle_outlined),
+                label: const Text('End session'),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _questionLobby(BuildContext context) {
-    final theme = Theme.of(context);
-    final currentIndex = slides.indexWhere((item) => item.id == slide.id);
-    final attendees = HostParticipantListWidget(
-      participants: session.participants,
-    );
-    final waitingCard = Card(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.hourglass_top_rounded,
-                size: 52,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Waiting to start',
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${session.participants.length} participants are in the lobby',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
+        Positioned(
+          left: 18,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: HostLiveSlideNavigationButton(
+              isNext: false,
+              enabled: previousEnabled,
+              onPressed: () => onSelectSlide(slides[currentIndex - 1]),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 18,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: HostLiveSlideNavigationButton(
+              isNext: true,
+              enabled: nextEnabled,
+              onPressed: () => onSelectSlide(slides[currentIndex + 1]),
+            ),
+          ),
+        ),
+        if (canStartQuestion)
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: FilledButton.icon(
                 onPressed: startingQuestion ? null : onStartQuestion,
                 icon: startingQuestion
                     ? const SizedBox.square(
@@ -201,95 +196,66 @@ class HostActiveSlideWidget extends StatelessWidget {
                       )
                     : const Icon(Icons.play_arrow_rounded),
                 label: const Text('Start question'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 760;
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  _slideNavigation(theme, currentIndex),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: compact
-                        ? ListView(
-                            children: [
-                              SizedBox(height: 260, child: waitingCard),
-                              const SizedBox(height: 12),
-                              attendees,
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              Expanded(flex: 3, child: waitingCard),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                flex: 2,
-                                child: SingleChildScrollView(child: attendees),
-                              ),
-                            ],
-                          ),
-                  ),
-                ],
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFD8F078),
+                  foregroundColor: const Color(0xFF1C2820),
+                ),
               ),
             ),
           ),
-        );
-      },
+      ],
     );
   }
 
-  Widget _slideNavigation(ThemeData theme, int currentIndex) => Column(
+  Widget _moderatorView(int currentIndex, bool canStartQuestion) => Stack(
     children: [
-      Row(
-        children: [
-          Text(
-            'Slide ${currentIndex < 0 ? 1 : currentIndex + 1} of ${slides.length}',
-            style: theme.textTheme.titleMedium,
+      const Positioned.fill(child: ColoredBox(color: Color(0xFF202D25))),
+      Positioned.fill(
+        child: HostModeratorControls(
+          slides: slides,
+          currentIndex: currentIndex,
+          startingQuestion: startingQuestion,
+          canStartQuestion: canStartQuestion,
+          ending: ending,
+          hasJoinCode: joinPin != null && joinPin!.isNotEmpty,
+          livePreview: HostModeratorLivePreview(
+            slide: slide,
+            slideNumber: currentIndex < 0 ? 1 : currentIndex + 1,
+            slideCount: slides.length,
+            session: session,
+            onSetQnaAnswered: onSetQnaAnswered,
           ),
-          const Spacer(),
-          IconButton(
-            tooltip: 'Previous slide',
-            onPressed: currentIndex > 0
-                ? () => onSelectSlide(slides[currentIndex - 1])
-                : null,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          IconButton(
-            tooltip: 'Next slide',
-            onPressed: currentIndex >= 0 && currentIndex < slides.length - 1
-                ? () => onSelectSlide(slides[currentIndex + 1])
-                : null,
-            icon: const Icon(Icons.arrow_forward_rounded),
-          ),
-        ],
+          onSelectSlide: onSelectSlide,
+          onStartQuestion: onStartQuestion,
+          onEndSession: onEndSession,
+          onShowJoinCode: onShowJoinCode,
+        ),
       ),
-      if (slides.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: slides.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, index) => ChoiceChip(
-              label: Text('Slide ${index + 1}'),
-              selected: slides[index].id == slide.id,
-              onSelected: (_) => onSelectSlide(slides[index]),
-            ),
+      Positioned(
+        left: 12,
+        bottom: 78,
+        child: IconButton.filledTonal(
+          tooltip: showChat ? 'Hide chat' : 'Show chat',
+          onPressed: onToggleChat,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(64, 64),
+            foregroundColor: Colors.white,
+            backgroundColor: const Color(0xFF35483A),
+          ),
+          iconSize: 26,
+          icon: Icon(showChat ? Icons.chat_rounded : Icons.chat_outlined),
+        ),
+      ),
+      if (showChat)
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 136,
+          child: HostLiveChatPanel(
+            messages: session.messages,
+            width: double.infinity,
           ),
         ),
-      ],
     ],
   );
 }

@@ -41,6 +41,12 @@ class HostQuestionResponsesWidget extends StatelessWidget {
       options: options,
       optionImageUrls:
           slide.configuration['optionImageUrls'] as List? ?? const [],
+      optionCounts: session.optionCounts,
+      correctOptions:
+          (slide.configuration['correctOptions'] as List? ?? const [])
+              .whereType<num>()
+              .map((index) => index.toInt())
+              .toList(),
     );
   }
 }

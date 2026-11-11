@@ -121,6 +121,7 @@ namespace Api.Services.Implementations
 				slide => slide.Id == session.CurrentSlideId);
 			result.IsAcceptingAnswers = session.IsAcceptingAnswers;
 			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
+			result.OptionCounts = GetOptionCounts(session, result.CurrentSlide);
 			result.QnaQuestions = session.QnaQuestions
 				.Where(question => question.IsQna)
 				.OrderByDescending(question => question.Votes.Count)
@@ -162,6 +163,63 @@ namespace Api.Services.Implementations
 					CreatedAt = q.CreatedAt,
 				})
 				.ToList();
+		}
+
+		private static List<int> GetOptionCounts(
+			LiveSession session,
+			SlideResponseDTO? currentSlide)
+		{
+			if (currentSlide == null ||
+				!string.Equals(currentSlide.Type, "multiple_choice", StringComparison.OrdinalIgnoreCase))
+				return new List<int>();
+
+			using var configuration = JsonDocument.Parse(currentSlide.ConfigurationJson ?? "{}");
+			if (!TryGetProperty(configuration.RootElement, "options", out var options) ||
+				options.ValueKind != JsonValueKind.Array)
+				return new List<int>();
+
+			var counts = Enumerable.Repeat(0, options.GetArrayLength()).ToList();
+			foreach (var answer in session.Answers.Where(answer => answer.SlideId == currentSlide.Id))
+			{
+				using var answerData = JsonDocument.Parse(answer.AnswerDataJson);
+				if (!TryGetProperty(answerData.RootElement, "selectedOptions", out var selectedOptions) ||
+					selectedOptions.ValueKind != JsonValueKind.Array)
+					continue;
+
+				foreach (var selectedOption in selectedOptions.EnumerateArray())
+				{
+					if (selectedOption.TryGetInt32(out var index) &&
+						index >= 0 &&
+						index < counts.Count)
+						counts[index]++;
+				}
+			}
+
+			return counts;
+		}
+
+		private static bool TryGetProperty(
+			JsonElement element,
+			string propertyName,
+			out JsonElement value)
+		{
+			if (element.ValueKind == JsonValueKind.Object)
+			{
+				foreach (var property in element.EnumerateObject())
+				{
+					if (string.Equals(
+						property.Name,
+						propertyName,
+						StringComparison.OrdinalIgnoreCase))
+					{
+						value = property.Value;
+						return true;
+					}
+				}
+			}
+
+			value = default;
+			return false;
 		}
 
 		private static bool TryGetWords(JsonElement answerData, out JsonElement words)

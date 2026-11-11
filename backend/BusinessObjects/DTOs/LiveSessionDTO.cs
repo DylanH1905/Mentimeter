@@ -13,6 +13,7 @@ namespace BusinessObjects.DTOs.Presentations
 		public SlideResponseDTO? CurrentSlide { get; set; }
 		public bool IsAcceptingAnswers { get; set; }
 		public List<string> WordCloudWords { get; set; } = new();
+		public List<int> OptionCounts { get; set; } = new();
 		public List<QnaQuestionDTO> QnaQuestions { get; set; } = new();
 		public List<LiveParticipantDTO> Participants { get; set; } = new();
 		public List<LiveChatMessageDTO> Messages { get; set; } = new();

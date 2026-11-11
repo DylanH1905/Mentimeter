@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/configs/environment.dart';
+import '../../../../core/utils/fullscreen_api.dart';
 import '../../data/api/live_api.dart';
 import '../../../../core/network/live_session_connection.dart';
 import '../../domain/entities/live_entity.dart';
@@ -39,7 +42,8 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   bool _ending = false;
   bool _starting = false;
   bool _startingQuestion = false;
-  bool _showChat = true;
+  bool _showChat = false;
+  bool _isFullscreen = false;
   late final LiveSessionConnection _liveConnection = LiveSessionConnection(
     onChanged: _refresh,
   );
@@ -52,6 +56,9 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
 
   @override
   void dispose() {
+    if (_isFullscreen) {
+      unawaited(_setFullscreen(false));
+    }
     _liveConnection.dispose();
     super.dispose();
   }
@@ -68,6 +75,9 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
         _error = null;
       });
       if (session.status.toLowerCase() == 'ended') {
+        if (_isFullscreen) {
+          await _setFullscreen(false);
+        }
         await _liveConnection.disconnect();
       } else if (session.pin != null) {
         await _liveConnection.connect(session.pin!);
@@ -178,44 +188,64 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
     }
   }
 
+  Future<void> _toggleFullscreen() => _setFullscreen(!_isFullscreen);
+
+  Future<void> _setFullscreen(bool enabled) async {
+    try {
+      if (kIsWeb) {
+        await setBrowserFullscreen(enabled);
+      } else {
+        await SystemChrome.setEnabledSystemUIMode(
+          enabled ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+        );
+      }
+      if (mounted) setState(() => _isFullscreen = enabled);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not change fullscreen mode: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final status = _session?.status.toLowerCase();
     final ended = status == 'ended';
+    final active = status == 'active';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.presentationName ?? 'Live session'),
-        leading: IconButton(
-          tooltip: 'Presentations',
-          onPressed: () => context.go('/presentations'),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        actions: [
-          if (_session?.status.toLowerCase() == 'active')
-            IconButton(
-              tooltip: _showChat ? 'Hide chat panel' : 'Show chat panel',
-              onPressed: () => setState(() => _showChat = !_showChat),
-              icon: Icon(_showChat ? Icons.chat_rounded : Icons.chat_outlined),
-            ),
-          if (!ended && widget.sessionId != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(
-                child: FilledButton.tonalIcon(
-                  onPressed: _ending ? null : _endSession,
-                  icon: _ending
-                      ? const SizedBox.square(
-                          dimension: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.stop_circle_outlined),
-                  label: const Text('End session'),
-                ),
+      appBar: active
+          ? null
+          : AppBar(
+              title: Text(widget.presentationName ?? 'Live session'),
+              leading: IconButton(
+                tooltip: 'Presentations',
+                onPressed: () => context.go('/presentations'),
+                icon: const Icon(Icons.arrow_back_rounded),
               ),
+              actions: [
+                if (!ended && widget.sessionId != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: Center(
+                      child: FilledButton.tonalIcon(
+                        onPressed: _ending ? null : _endSession,
+                        icon: _ending
+                            ? const SizedBox.square(
+                                dimension: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.stop_circle_outlined),
+                        label: const Text('End session'),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
       body: _session == null
           ? Center(
               child: _error == null
@@ -349,13 +379,7 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
 
   Widget _participantInviteCard(ThemeData theme, String pin) {
     if (pin.isEmpty) return const SizedBox.shrink();
-    final link = Environment.instance.webBaseUri
-        .replace(
-          path: '/',
-          queryParameters: const {},
-          fragment: '/live/${Uri.encodeComponent(pin)}',
-        )
-        .toString();
+    final link = _participantLink(pin);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -386,6 +410,99 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
     );
   }
 
+  String _participantLink(String pin) => Environment.instance.webBaseUri
+      .replace(
+        path: '/',
+        queryParameters: const {},
+        fragment: '/live/${Uri.encodeComponent(pin)}',
+      )
+      .toString();
+
+  Future<void> _showJoinCode() async {
+    final pin = _session?.pin ?? widget.pin ?? '';
+    if (pin.isEmpty) return;
+    final link = _participantLink(pin);
+    final dialogWidth = (MediaQuery.sizeOf(context).width - 56)
+        .clamp(200.0, 360.0)
+        .toDouble();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(20),
+        child: SizedBox(
+          width: dialogWidth,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Join this live session',
+                    style: Theme.of(dialogContext).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: SizedBox.square(
+                      dimension: 190,
+                      child: QrImageView(
+                        data: link,
+                        size: 190,
+                        backgroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'JOIN WITH THIS PIN',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(dialogContext).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 4),
+                  SelectableText(
+                    pin,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(dialogContext).textTheme.headlineMedium
+                        ?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 5,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  SelectableText(link, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        child: const Text('Close'),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: pin));
+                          if (!mounted) return;
+                          Navigator.of(dialogContext).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Join PIN copied.')),
+                          );
+                        },
+                        icon: const Icon(Icons.copy_rounded),
+                        label: const Text('Copy PIN'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _activeSlide(ThemeData theme) {
     final slide = _session?.currentSlide;
     if (slide == null) {
@@ -402,11 +519,18 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       slide: slide,
       slides: _slides,
       session: _session!,
+      joinPin: _session?.pin ?? widget.pin,
       showChat: _showChat,
       startingQuestion: _startingQuestion,
+      ending: _ending,
+      isFullscreen: _isFullscreen,
       onSelectSlide: _selectSlide,
       onStartQuestion: _startQuestion,
       onSetQnaAnswered: _setQnaQuestionAnswered,
+      onToggleChat: () => setState(() => _showChat = !_showChat),
+      onToggleFullscreen: _toggleFullscreen,
+      onEndSession: _endSession,
+      onShowJoinCode: _showJoinCode,
     );
   }
 
