@@ -64,14 +64,17 @@ namespace Api.Services.Implementations
 		{
 			var session = await _liveSessionRepository.GetFirstAsync(
 				s => s.PresentationId == presentationId && s.EndedAt == null,
-				query => query.Include(s => s.Participants).Include(s => s.CurrentSlide).Include(s => s.QnaQuestions).ThenInclude(q => q.Participant),
+				query => query.Include(s => s.Participants)
+					.Include(s => s.QnaQuestions).ThenInclude(q => q.Participant)
+					.Include(s => s.Answers),
 				cancellationToken: cancellationToken);
 			if (session == null) return null;
 
 			var result = _mapper.Map<LiveSessionDTO>(session);
 			result.Status = session.Status.ToString();
 			result.CurrentSlideId = session.CurrentSlideId;
-			result.CurrentSlide = session.CurrentSlide == null ? null : _mapper.Map<SlideResponseDTO>(session.CurrentSlide);
+			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
+			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
 			result.Participants = session.Participants
 				.OrderBy(p => p.JoinedAt)
 				.Select(p => new LiveParticipantDTO { Id = p.Id, Nickname = p.Nickname, AvatarUrl = p.AvatarUrl, JoinedAt = p.JoinedAt })
@@ -86,13 +89,16 @@ namespace Api.Services.Implementations
 		{
 			var session = await _liveSessionRepository.GetByIdAsync(
 				sessionId,
-				query => query.Include(s => s.Participants).Include(s => s.CurrentSlide).Include(s => s.QnaQuestions).ThenInclude(q => q.Participant),
+				query => query.Include(s => s.Participants)
+					.Include(s => s.QnaQuestions).ThenInclude(q => q.Participant)
+					.Include(s => s.Answers),
 				cancellationToken);
 			if (session == null) return null;
 			var result = _mapper.Map<LiveSessionDTO>(session);
 			result.Status = session.Status.ToString();
 			result.CurrentSlideId = session.CurrentSlideId;
-			result.CurrentSlide = session.CurrentSlide == null ? null : _mapper.Map<SlideResponseDTO>(session.CurrentSlide);
+			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
+			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
 			result.Participants = session.Participants
 				.OrderBy(p => p.JoinedAt)
 				.Select(p => new LiveParticipantDTO { Id = p.Id, Nickname = p.Nickname, AvatarUrl = p.AvatarUrl, JoinedAt = p.JoinedAt })
@@ -101,6 +107,46 @@ namespace Api.Services.Implementations
 				.Select(q => new LiveChatMessageDTO { Id = q.Id, Name = q.Participant?.Nickname ?? "Participant", Content = q.Content, CreatedAt = q.CreatedAt })
 				.ToList();
 			return result;
+		}
+
+		private static List<string> GetWordCloudWords(LiveSession session, SlideResponseDTO? currentSlide)
+		{
+			if (currentSlide == null || !string.Equals(currentSlide.Type, "word_cloud", StringComparison.OrdinalIgnoreCase))
+				return new List<string>();
+
+			var result = new List<string>();
+			foreach (var answer in session.Answers.Where(answer => answer.SlideId == currentSlide.Id))
+			{
+				using var answerData = JsonDocument.Parse(answer.AnswerDataJson);
+				if (!TryGetWords(answerData.RootElement, out var words) ||
+					words.ValueKind != JsonValueKind.Array)
+					continue;
+
+				result.AddRange(words.EnumerateArray()
+					.Where(word => word.ValueKind == JsonValueKind.String)
+					.Select(word => word.GetString() ?? string.Empty)
+					.Where(word => !string.IsNullOrWhiteSpace(word)));
+			}
+
+			return result;
+		}
+
+		private static bool TryGetWords(JsonElement answerData, out JsonElement words)
+		{
+			if (answerData.ValueKind == JsonValueKind.Object)
+			{
+				foreach (var property in answerData.EnumerateObject())
+				{
+					if (string.Equals(property.Name, "words", StringComparison.OrdinalIgnoreCase))
+					{
+						words = property.Value;
+						return true;
+					}
+				}
+			}
+
+			words = default;
+			return false;
 		}
 
 		public async Task EndSessionAsync(int sessionId, CancellationToken cancellationToken = default)
@@ -137,14 +183,17 @@ namespace Api.Services.Implementations
 		{
 			var session = await _liveSessionRepository.GetFirstAsync(
 				s => s.Pin == pin && s.EndedAt == null,
-				query => query.Include(s => s.Participants).Include(s => s.CurrentSlide).Include(s => s.QnaQuestions).ThenInclude(q => q.Participant),
+				query => query.Include(s => s.Participants)
+					.Include(s => s.QnaQuestions).ThenInclude(q => q.Participant)
+					.Include(s => s.Answers),
 				cancellationToken: cancellationToken);
 			if (session == null) return null;
 
 			var result = _mapper.Map<LiveSessionDTO>(session);
 			result.Status = session.Status.ToString();
 			result.CurrentSlideId = session.CurrentSlideId;
-			result.CurrentSlide = session.CurrentSlide == null ? null : _mapper.Map<SlideResponseDTO>(session.CurrentSlide);
+			result.CurrentSlide = result.Slides.FirstOrDefault(slide => slide.Id == session.CurrentSlideId);
+			result.WordCloudWords = GetWordCloudWords(session, result.CurrentSlide);
 			result.Participants = session.Participants
 				.OrderBy(p => p.JoinedAt)
 				.Select(p => new LiveParticipantDTO { Id = p.Id, Nickname = p.Nickname, AvatarUrl = p.AvatarUrl, JoinedAt = p.JoinedAt })

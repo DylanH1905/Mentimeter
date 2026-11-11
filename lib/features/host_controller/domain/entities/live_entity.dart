@@ -1,7 +1,11 @@
 import '../../../presentation/data/models/slide_model.dart';
 
 class LiveParticipant {
-  const LiveParticipant({required this.id, required this.nickname, this.avatarUrl});
+  const LiveParticipant({
+    required this.id,
+    required this.nickname,
+    this.avatarUrl,
+  });
 
   final String id;
   final String nickname;
@@ -24,6 +28,7 @@ class LiveEntity {
   final List<LiveParticipant> participants;
   final String slidesSnapshotJson;
   final List<LiveChatMessage> messages;
+  final List<String> wordCloudWords;
 
   const LiveEntity({
     required this.id,
@@ -35,5 +40,6 @@ class LiveEntity {
     this.participants = const [],
     this.slidesSnapshotJson = '[]',
     this.messages = const [],
+    this.wordCloudWords = const [],
   });
 }

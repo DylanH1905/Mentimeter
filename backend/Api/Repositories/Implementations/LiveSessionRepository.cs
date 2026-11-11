@@ -68,7 +68,6 @@ namespace API.Repositories.Implementations
 			_context.LiveSessions.Update(entity);
 		}
 
-
 		public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
 		{
 			await _context.SaveChangesAsync(cancellationToken);

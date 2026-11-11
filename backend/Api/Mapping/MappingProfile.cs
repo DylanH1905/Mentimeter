@@ -45,7 +45,8 @@ namespace API.Mapping
 		private void SlideMappings()
 		{
 			CreateMap<Slide, SlideResponseDTO>();
-			CreateMap<SlideRequestDTO, Slide>();
+			CreateMap<SlideRequestDTO, Slide>()
+				.ForMember(dest => dest.Id, opt => opt.Ignore());
 		}
 
 		private void LiveSessionMappings()

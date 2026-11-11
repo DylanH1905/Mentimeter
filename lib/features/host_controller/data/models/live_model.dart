@@ -1,5 +1,6 @@
 import '../../domain/entities/live_entity.dart';
 import '../../../presentation/data/models/slide_model.dart';
+
 import 'dart:convert';
 
 class LiveModel extends LiveEntity {
@@ -13,6 +14,7 @@ class LiveModel extends LiveEntity {
     super.participants,
     super.slidesSnapshotJson,
     super.messages,
+    super.wordCloudWords,
   });
 
   factory LiveModel.fromJson(Map<String, dynamic> json) {
@@ -27,8 +29,11 @@ class LiveModel extends LiveEntity {
       try {
         final slides = jsonDecode(slidesJson) as List;
         final decodedSlides = slides.whereType<Map<String, dynamic>>().toList()
-          ..sort((a, b) => ((a['order'] ?? a['Order'] ?? 0) as num)
-              .compareTo((b['order'] ?? b['Order'] ?? 0) as num));
+          ..sort(
+            (a, b) => ((a['order'] ?? a['Order'] ?? 0) as num).compareTo(
+              (b['order'] ?? b['Order'] ?? 0) as num,
+            ),
+          );
         if (decodedSlides.isNotEmpty) {
           currentSlide = SlideModel.fromJson(decodedSlides.first);
         }
@@ -43,22 +48,40 @@ class LiveModel extends LiveEntity {
       pin: (json['pin'] ?? json['Pin'])?.toString(),
       status: status,
       currentSlide: currentSlide,
-      participants: ((json['participants'] ?? json['Participants']) as List? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map((participant) => LiveParticipant(
-                id: (participant['id'] ?? participant['Id']).toString(),
-                nickname: (participant['nickname'] ?? participant['Nickname'] ?? 'Participant').toString(),
-                avatarUrl: (participant['avatarUrl'] ?? participant['AvatarUrl'])?.toString(),
-              ))
-          .toList(),
+      participants:
+          ((json['participants'] ?? json['Participants']) as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (participant) => LiveParticipant(
+                  id: (participant['id'] ?? participant['Id']).toString(),
+                  nickname:
+                      (participant['nickname'] ??
+                              participant['Nickname'] ??
+                              'Participant')
+                          .toString(),
+                  avatarUrl:
+                      (participant['avatarUrl'] ?? participant['AvatarUrl'])
+                          ?.toString(),
+                ),
+              )
+              .toList(),
       slidesSnapshotJson: slidesJson,
       messages: ((json['messages'] ?? json['Messages']) as List? ?? const [])
           .whereType<Map<String, dynamic>>()
-          .map((message) => LiveChatMessage(
-                name: (message['name'] ?? message['Name'] ?? 'Participant').toString(),
-                content: (message['content'] ?? message['Content'] ?? '').toString(),
-              ))
+          .map(
+            (message) => LiveChatMessage(
+              name: (message['name'] ?? message['Name'] ?? 'Participant')
+                  .toString(),
+              content: (message['content'] ?? message['Content'] ?? '')
+                  .toString(),
+            ),
+          )
           .toList(),
+      wordCloudWords:
+          ((json['wordCloudWords'] ?? json['WordCloudWords']) as List? ??
+                  const [])
+              .map((word) => word.toString())
+              .toList(),
     );
   }
 }

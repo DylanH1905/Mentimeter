@@ -11,6 +11,7 @@ import '../../../../core/network/live_session_connection.dart';
 import '../../domain/entities/live_entity.dart';
 import '../../../presentation/data/models/slide_model.dart';
 import '../../../presentation/presentation/widgets/question_countdown.dart';
+import '../../../reports_analytics/presentation/widgets/report_bar_chart.dart';
 
 class HostSessionControllerPage extends StatefulWidget {
   const HostSessionControllerPage({
@@ -512,7 +513,22 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
                                 ),
                               ],
                               const SizedBox(height: 32),
-                              if (slide.configuration['options'] is List)
+                              if (slide.type == 'word_cloud') ...[
+                                Text(
+                                  '${_session!.wordCloudWords.length} responses',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                                const SizedBox(height: 12),
+                                Flexible(
+                                  fit: FlexFit.loose,
+                                  child: SingleChildScrollView(
+                                    child: ReportWordCloud(
+                                      words: _session!.wordCloudWords,
+                                    ),
+                                  ),
+                                ),
+                              ] else if (slide.configuration['options'] is List)
                                 ...((slide.configuration['options'] as List)
                                     .asMap()
                                     .entries

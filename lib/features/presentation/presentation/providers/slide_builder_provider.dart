@@ -415,7 +415,11 @@ class SlideBuilderController extends _$SlideBuilderController {
     saveStatus = 'Saving';
     refresh();
     try {
-      await _ensureCreated(slide);
+      final createTask = slide['_createTask'];
+      if (createTask is Future<void>) await createTask;
+      if (slide['id'] is! int) {
+        throw StateError('Cannot save a slide that has not been created.');
+      }
       if (!slides.contains(slide)) return;
       final order = slides.indexOf(slide);
       await _enqueueApi(
@@ -509,7 +513,9 @@ class SlideBuilderController extends _$SlideBuilderController {
     String presentationId,
     Map<String, dynamic> slide,
   ) async {
-    if (slide['id'] is! int) await _ensureCreated(slide);
+    final createTask = slide['_createTask'];
+    if (createTask is Future<void>) await createTask;
+    if (slide['id'] is! int) return;
     await _enqueueApi(
       () => _api.deleteSlide(presentationId, slide['id'] as int),
     );

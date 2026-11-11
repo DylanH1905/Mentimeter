@@ -20,7 +20,6 @@ namespace API.Repositories.Implementations
 		public Task<Participant?> GetParticipantSessionAsync(int participantId, CancellationToken cancellationToken = default) =>
 			_context.Participants.AsNoTracking()
 				.Include(p => p.Session).ThenInclude(s => s!.Presentation)
-				.Include(p => p.Session).ThenInclude(s => s!.CurrentSlide)
 				.Include(p => p.Session).ThenInclude(s => s!.QnaQuestions).ThenInclude(q => q.Participant)
 				.FirstOrDefaultAsync(p => p.Id == participantId, cancellationToken);
 
@@ -33,6 +32,9 @@ namespace API.Repositories.Implementations
 
 		public async Task AddMessageAsync(QnaQuestion message, CancellationToken cancellationToken = default) =>
 			await _context.QnaQuestions.AddAsync(message, cancellationToken);
+
+		public async Task AddAnswerAsync(Answer answer, CancellationToken cancellationToken = default) =>
+			await _context.Answers.AddAsync(answer, cancellationToken);
 
 		public Task SaveChangesAsync(CancellationToken cancellationToken = default) => _context.SaveChangesAsync(cancellationToken);
 	}

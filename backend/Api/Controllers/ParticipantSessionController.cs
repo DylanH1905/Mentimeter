@@ -67,10 +67,42 @@ namespace API.Controllers
 				return BadRequest(exception.Message);
 			}
 		}
+
+		[HttpPost("{participantId:int}/answers")]
+		public async Task<IActionResult> SubmitAnswer(int participantId, [FromBody] SubmitAnswerRequest request, CancellationToken cancellationToken)
+		{
+			try
+			{
+				var submitted = await _participantSessionService.SubmitAnswerAsync(
+					participantId,
+					request.SlideId,
+					request.SelectedOptionIndices,
+					request.Words,
+					cancellationToken);
+				if (!submitted) return Conflict("This question is no longer accepting answers.");
+
+				var participant = await _participantRepository.GetParticipantWithSessionAsync(participantId, cancellationToken);
+				if (participant != null)
+					await _liveHub.Clients.Group(LiveSessionHub.GroupName(participant.SessionId)).SendAsync("SessionChanged", cancellationToken);
+
+				return Ok();
+			}
+			catch (ArgumentException exception)
+			{
+				return BadRequest(exception.Message);
+			}
+		}
 	}
 
 	public class SendMessageRequest
 	{
 		public string Content { get; set; } = string.Empty;
+	}
+
+	public class SubmitAnswerRequest
+	{
+		public int SlideId { get; set; }
+		public List<int> SelectedOptionIndices { get; set; } = new();
+		public List<string> Words { get; set; } = new();
 	}
 }

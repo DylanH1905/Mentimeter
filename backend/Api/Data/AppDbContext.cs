@@ -81,12 +81,6 @@ namespace API.Data
 				.HasForeignKey(session => session.PresentationId)
 				.OnDelete(DeleteBehavior.NoAction);
 
-			modelBuilder.Entity<LiveSession>()
-				.HasOne(session => session.CurrentSlide)
-				.WithMany()
-				.HasForeignKey(session => session.CurrentSlideId)
-				.OnDelete(DeleteBehavior.NoAction);
-
 			modelBuilder.Entity<Participant>()
 				.HasOne(participant => participant.Session)
 				.WithMany(session => session.Participants)

@@ -76,4 +76,21 @@ class ParticipantSession extends _$ParticipantSession {
     if (participant == null) return;
     await _api.sendMessage(participant.id, content);
   }
+
+  Future<void> submitAnswer(
+    int slideId,
+    List<int> selectedOptionIndices, {
+    List<String> words = const [],
+  }) async {
+    final participant = state.participant;
+    if (participant == null) {
+      throw StateError('Join a session before submitting an answer.');
+    }
+    await _api.submitAnswer(
+      participant.id,
+      slideId,
+      selectedOptionIndices,
+      words: words,
+    );
+  }
 }

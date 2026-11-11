@@ -33,9 +33,6 @@ namespace BusinessObjects.Models
         [ForeignKey(nameof(PresentationId))]
         public Presentation? Presentation { get; set; }
 
-        [ForeignKey(nameof(CurrentSlideId))]
-        public Slide? CurrentSlide { get; set; }
-
         public ICollection<Participant> Participants { get; set; } = new List<Participant>();
         public ICollection<Answer> Answers { get; set; } = new List<Answer>();
         public ICollection<QnaQuestion> QnaQuestions { get; set; } = new List<QnaQuestion>();

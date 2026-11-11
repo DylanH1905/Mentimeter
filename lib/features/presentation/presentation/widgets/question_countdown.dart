@@ -6,9 +6,11 @@ class QuestionCountdown extends StatefulWidget {
   const QuestionCountdown({
     super.key,
     required this.durationInSeconds,
+    this.onCompleted,
   });
 
   final int durationInSeconds;
+  final VoidCallback? onCompleted;
 
   @override
   State<QuestionCountdown> createState() => _QuestionCountdownState();
@@ -45,7 +47,10 @@ class _QuestionCountdownState extends State<QuestionCountdown> {
       final remaining = (_durationSeconds - elapsed).clamp(0, 3600).toInt();
       if (remaining == _remainingSeconds) return;
       setState(() => _remainingSeconds = remaining);
-      if (remaining == 0) _timer?.cancel();
+      if (remaining == 0) {
+        _timer?.cancel();
+        widget.onCompleted?.call();
+      }
     });
   }
 
@@ -79,10 +84,8 @@ class _QuestionCountdownState extends State<QuestionCountdown> {
               const SizedBox(width: 8),
               Text(
                 label,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: color, fontWeight: FontWeight.bold),
               ),
             ],
           ),

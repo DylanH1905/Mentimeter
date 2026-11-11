@@ -105,8 +105,6 @@ namespace API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CurrentSlideId");
-
                     b.HasIndex("Pin")
                         .IsUnique();
 
@@ -420,18 +418,11 @@ namespace API.Migrations
 
             modelBuilder.Entity("BusinessObjects.Models.LiveSession", b =>
                 {
-                    b.HasOne("BusinessObjects.Models.Slide", "CurrentSlide")
-                        .WithMany()
-                        .HasForeignKey("CurrentSlideId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
                     b.HasOne("BusinessObjects.Models.Presentation", "Presentation")
                         .WithMany("Sessions")
                         .HasForeignKey("PresentationId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
-
-                    b.Navigation("CurrentSlide");
 
                     b.Navigation("Presentation");
                 });
