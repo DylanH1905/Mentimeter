@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/network/live_session_connection.dart';
+import '../../../../core/widgets/reaction_overlay.dart';
 import '../../../presentation/data/models/slide_model.dart';
 import '../../../presentation/data/models/qna_question_model.dart';
 import '../../../presentation/presentation/widgets/question_countdown.dart';
@@ -24,6 +27,7 @@ class _ParticipantSessionPageState
   );
   final _messageController = TextEditingController();
   final _qnaQuestionController = TextEditingController();
+  final _reactionOverlayKey = GlobalKey<ReactionOverlayState>();
   final List<TextEditingController> _wordResponseControllers = List.generate(
     10,
     (_) => TextEditingController(),
@@ -75,6 +79,25 @@ class _ParticipantSessionPageState
       }
     } finally {
       if (mounted) setState(() => _sendingMessage = false);
+    }
+  }
+
+  void _sendReaction(String reaction) {
+    _reactionOverlayKey.currentState?.addReaction(reaction);
+    unawaited(_submitReaction(reaction));
+  }
+
+  Future<void> _submitReaction(String reaction) async {
+    try {
+      await ref
+          .read(participantSessionProvider.notifier)
+          .sendReaction(reaction);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not send reaction: $error')),
+        );
+      }
     }
   }
 
@@ -251,6 +274,7 @@ class _ParticipantSessionPageState
   }
 
   bool _hasQuestionTimer(SlideModel slide) =>
+      slide.type != 'luckydraw' &&
       ((slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0) > 0;
 
   Widget _loading(String? error) => Center(
@@ -286,7 +310,32 @@ class _ParticipantSessionPageState
     final messages = rawMessages is List ? rawMessages : const [];
     return Column(
       children: [
-        Expanded(child: _slideView(slide, session)),
+        Expanded(
+          child: Stack(
+            children: [
+              Positioned.fill(child: _slideView(slide, session)),
+              Positioned.fill(
+                child: ReactionOverlay(
+                  key: _reactionOverlayKey,
+                  fromCorners: false,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4,
+          children: [
+            for (final entry in ReactionOverlayState.reactionAssets.entries)
+              IconButton(
+                tooltip: entry.key[0].toUpperCase() + entry.key.substring(1),
+                onPressed: () => _sendReaction(entry.key),
+                icon: Image.asset(entry.value, width: 30, height: 30),
+              ),
+          ],
+        ),
         const SizedBox(height: 12),
         SizedBox(
           height: 190,
@@ -357,6 +406,7 @@ class _ParticipantSessionPageState
     final isWordCloud = slide.type == 'word_cloud';
     final isOpenEnded = slide.type == 'open_ended';
     final isRanking = slide.type == 'ranking';
+    final isLuckydraw = slide.type == 'luckydraw';
     final responseLimit =
         (slide.configuration['maxWordResponses'] as num?)?.toInt() ?? 3;
     final visibleWordResponseCount = responseLimit
@@ -389,213 +439,228 @@ class _ParticipantSessionPageState
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(36),
             child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              slide.type == 'open_ended'
-                  ? 'Q&A'
-                  : slide.type.replaceAll('_', ' ').toUpperCase(),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 32),
-            Text(
-              slide.question,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            if (questionTimeSeconds > 0) ...[
-              const SizedBox(height: 20),
-              Center(
-                child: QuestionCountdown(
-                  key: ValueKey(slide.id),
-                  durationInSeconds: questionTimeSeconds,
-                  onCompleted: () => _onQuestionExpired(slide),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  slide.type == 'open_ended'
+                      ? 'Q&A'
+                      : slide.type.replaceAll('_', ' ').toUpperCase(),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            if (isRanking) ...[
-              _participantLeaderboard(session),
-            ] else if (isOpenEnded) ...[
-              _audienceQnaBoard(session, canInteractWithQna),
-            ] else if (isWordCloud) ...[
-              Text(
-                'Enter up to $visibleWordResponseCount words',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              for (
-                var index = 0;
-                index < visibleWordResponseCount;
-                index++
-              ) ...[
-                TextField(
-                  controller: _wordResponseControllers[index],
-                  enabled: !_submittingAnswer && !isSubmitted && !isExpired,
-                  maxLength: 100,
-                  onChanged: (_) => setState(() {}),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.deny(RegExp(r'\s')),
-                  ],
-                  textInputAction: index == visibleWordResponseCount - 1
-                      ? TextInputAction.done
-                      : TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Word ${index + 1}',
-                    hintText: 'Enter one word',
-                    border: const OutlineInputBorder(),
-                    counterText: '',
-                  ),
+                const SizedBox(height: 32),
+                Text(
+                  slide.question,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                const SizedBox(height: 8),
-              ],
-              const SizedBox(height: 8),
-              if (isSubmitted)
-                const Center(child: Text('Your answer has been submitted.'))
-              else
-                Align(
-                  alignment: Alignment.center,
-                  child: ElevatedButton.icon(
-                    onPressed:
-                        wordCloudResponses.isNotEmpty && !_submittingAnswer
-                        ? () => _submitAnswer(slide)
-                        : null,
-                    icon: _submittingAnswer
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send_rounded),
-                    label: const Text('Submit answer'),
-                  ),
-                ),
-              if (isExpired && wordCloudResponses.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Center(
-                    child: Text('Time is up. No answer was entered.'),
-                  ),
-                ),
-            ] else if (hasOptions) ...[
-              ...(options.asMap().entries.map((entry) {
-                final allowMultiple =
-                    slide.configuration['allowMultiple'] == true;
-                final isSelected =
-                    _selectedSlideId == slide.id &&
-                    _selectedOptions.contains(entry.key);
-                final imageUrls =
-                    slide.configuration['optionImageUrls'] as List? ?? const [];
-                final imageUrl = entry.key < imageUrls.length
-                    ? imageUrls[entry.key]
-                    : null;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: OutlinedButton(
-                    onPressed: _submittingAnswer || isSubmitted || isExpired
-                        ? null
-                        : () {
-                            setState(() {
-                              if (_selectedSlideId != slide.id) {
-                                _selectedSlideId = slide.id;
-                                _selectedOptions.clear();
-                                _expiredSlideId = null;
-                                _submittedSlideId = null;
-                              }
-
-                              if (allowMultiple) {
-                                if (!_selectedOptions.add(entry.key)) {
-                                  _selectedOptions.remove(entry.key);
-                                }
-                              } else {
-                                _selectedOptions
-                                  ..clear()
-                                  ..add(entry.key);
-                              }
-                            });
-                          },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                      backgroundColor: isSelected
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : null,
-                      side: isSelected
-                          ? BorderSide(
-                              color: Theme.of(context).colorScheme.primary,
-                            )
-                          : null,
+                if (questionTimeSeconds > 0 && !isLuckydraw) ...[
+                  const SizedBox(height: 20),
+                  Center(
+                    child: QuestionCountdown(
+                      key: ValueKey(slide.id),
+                      durationInSeconds: questionTimeSeconds,
+                      onCompleted: () => _onQuestionExpired(slide),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (isSelected) ...[
-                            const Icon(Icons.check_circle, size: 18),
-                            const SizedBox(width: 8),
-                          ],
-                          if (imageUrl is String && imageUrl.isNotEmpty) ...[
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(5),
-                              child: Image.network(
-                                imageUrl,
-                                width: 32,
-                                height: 32,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Colors.white54,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          Flexible(
-                            child: Text(
-                              entry.value.toString(),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ],
+                  ),
+                ],
+                const SizedBox(height: 24),
+                if (isRanking) ...[
+                  _participantLeaderboard(session),
+                ] else if (isLuckydraw) ...[
+                  const Center(
+                    child: Text(
+                      'The host will draw one winner from everyone in this live session.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ] else if (isOpenEnded) ...[
+                  _audienceQnaBoard(session, canInteractWithQna),
+                ] else if (isWordCloud) ...[
+                  Text(
+                    'Enter up to $visibleWordResponseCount words',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  for (
+                    var index = 0;
+                    index < visibleWordResponseCount;
+                    index++
+                  ) ...[
+                    TextField(
+                      controller: _wordResponseControllers[index],
+                      enabled: !_submittingAnswer && !isSubmitted && !isExpired,
+                      maxLength: 100,
+                      onChanged: (_) => setState(() {}),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                      ],
+                      textInputAction: index == visibleWordResponseCount - 1
+                          ? TextInputAction.done
+                          : TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: 'Word ${index + 1}',
+                        hintText: 'Enter one word',
+                        border: const OutlineInputBorder(),
+                        counterText: '',
                       ),
                     ),
-                  ),
-                );
-              })),
-              const SizedBox(height: 8),
-              if (isSubmitted)
-                const Center(child: Text('Your answer has been submitted.'))
-              else
-                Align(
-                  alignment: Alignment.center,
-                  child: ElevatedButton.icon(
-                    onPressed: hasSelection && !_submittingAnswer
-                        ? () => _submitAnswer(slide)
-                        : null,
-                    icon: _submittingAnswer
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send_rounded),
-                    label: Text(isExpired ? 'Retry submit' : 'Submit answer'),
-                  ),
-                ),
-              if (isExpired && !hasSelection)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Center(
-                    child: Text('Time is up. No answer was selected.'),
-                  ),
-                ),
-            ],
-          ],
-        ),
+                    const SizedBox(height: 8),
+                  ],
+                  const SizedBox(height: 8),
+                  if (isSubmitted)
+                    const Center(child: Text('Your answer has been submitted.'))
+                  else
+                    Align(
+                      alignment: Alignment.center,
+                      child: ElevatedButton.icon(
+                        onPressed:
+                            wordCloudResponses.isNotEmpty && !_submittingAnswer
+                            ? () => _submitAnswer(slide)
+                            : null,
+                        icon: _submittingAnswer
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded),
+                        label: const Text('Submit answer'),
+                      ),
+                    ),
+                  if (isExpired && wordCloudResponses.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Center(
+                        child: Text('Time is up. No answer was entered.'),
+                      ),
+                    ),
+                ] else if (hasOptions) ...[
+                  ...(options.asMap().entries.map((entry) {
+                    final allowMultiple =
+                        slide.configuration['allowMultiple'] == true;
+                    final isSelected =
+                        _selectedSlideId == slide.id &&
+                        _selectedOptions.contains(entry.key);
+                    final imageUrls =
+                        slide.configuration['optionImageUrls'] as List? ??
+                        const [];
+                    final imageUrl = entry.key < imageUrls.length
+                        ? imageUrls[entry.key]
+                        : null;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: OutlinedButton(
+                        onPressed: _submittingAnswer || isSubmitted || isExpired
+                            ? null
+                            : () {
+                                setState(() {
+                                  if (_selectedSlideId != slide.id) {
+                                    _selectedSlideId = slide.id;
+                                    _selectedOptions.clear();
+                                    _expiredSlideId = null;
+                                    _submittedSlideId = null;
+                                  }
+
+                                  if (allowMultiple) {
+                                    if (!_selectedOptions.add(entry.key)) {
+                                      _selectedOptions.remove(entry.key);
+                                    }
+                                  } else {
+                                    _selectedOptions
+                                      ..clear()
+                                      ..add(entry.key);
+                                  }
+                                });
+                              },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                          backgroundColor: isSelected
+                              ? Theme.of(context).colorScheme.primaryContainer
+                              : null,
+                          side: isSelected
+                              ? BorderSide(
+                                  color: Theme.of(context).colorScheme.primary,
+                                )
+                              : null,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (isSelected) ...[
+                                const Icon(Icons.check_circle, size: 18),
+                                const SizedBox(width: 8),
+                              ],
+                              if (imageUrl is String &&
+                                  imageUrl.isNotEmpty) ...[
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Image.network(
+                                    imageUrl,
+                                    width: 32,
+                                    height: 32,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: Colors.white54,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  entry.value.toString(),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  })),
+                  const SizedBox(height: 8),
+                  if (isSubmitted)
+                    const Center(child: Text('Your answer has been submitted.'))
+                  else
+                    Align(
+                      alignment: Alignment.center,
+                      child: ElevatedButton.icon(
+                        onPressed: hasSelection && !_submittingAnswer
+                            ? () => _submitAnswer(slide)
+                            : null,
+                        icon: _submittingAnswer
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded),
+                        label: Text(
+                          isExpired ? 'Retry submit' : 'Submit answer',
+                        ),
+                      ),
+                    ),
+                  if (isExpired && !hasSelection)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Center(
+                        child: Text('Time is up. No answer was selected.'),
+                      ),
+                    ),
+                ],
+              ],
+            ),
           ),
         ),
       ),

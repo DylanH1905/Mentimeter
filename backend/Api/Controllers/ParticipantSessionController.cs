@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using API.Hubs;
 using API.Repositories.Interfaces;
+using BusinessObjects.Enums;
 
 namespace API.Controllers
 {
@@ -66,6 +67,29 @@ namespace API.Controllers
 			{
 				return BadRequest(exception.Message);
 			}
+		}
+
+		[HttpPost("{participantId:int}/reactions")]
+		public async Task<IActionResult> SendReaction(
+			int participantId,
+			[FromBody] SendReactionRequest request,
+			CancellationToken cancellationToken)
+		{
+			var reaction = request.Reaction?.Trim().ToLowerInvariant();
+			if (reaction is not ("like" or "haha" or "heart" or "sad" or "care"))
+				return BadRequest("Unsupported reaction.");
+
+			var participant = await _participantRepository.GetParticipantWithSessionAsync(
+				participantId,
+				cancellationToken);
+			if (participant?.Session == null)
+				return NotFound();
+			if (participant.Session.Status != LiveSessionStatus.Active)
+				return Conflict("Reactions are only available during an active session.");
+
+			await _liveHub.Clients.Group(LiveSessionHub.GroupName(participant.SessionId))
+				.SendAsync("Reaction", reaction, cancellationToken);
+			return Ok();
 		}
 
 		[HttpPost("{participantId:int}/qna/questions")]
@@ -159,6 +183,11 @@ namespace API.Controllers
 	public class SendMessageRequest
 	{
 		public string Content { get; set; } = string.Empty;
+	}
+
+	public class SendReactionRequest
+	{
+		public string Reaction { get; set; } = string.Empty;
 	}
 
 	public class SubmitQnaQuestionRequest

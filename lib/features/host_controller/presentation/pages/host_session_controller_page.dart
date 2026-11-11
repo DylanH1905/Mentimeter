@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/configs/environment.dart';
+import '../../../../core/widgets/reaction_overlay.dart';
 import '../../../../core/utils/fullscreen_api.dart';
 import '../../data/api/live_api.dart';
 import '../../../../core/network/live_session_connection.dart';
@@ -45,8 +46,11 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   bool _showChat = false;
   bool _isFullscreen = false;
   final Set<int> _revealedCorrectAnswerSlideIds = {};
+  final _reactionOverlayKey = GlobalKey<ReactionOverlayState>();
   late final LiveSessionConnection _liveConnection = LiveSessionConnection(
     onChanged: _refresh,
+    onReaction: (reaction) =>
+        _reactionOverlayKey.currentState?.addReaction(reaction),
   );
 
   @override
@@ -264,7 +268,20 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
                       ],
                     ),
             )
-          : _sessionView(theme, status ?? 'waiting'),
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: _sessionView(theme, status ?? 'waiting'),
+                ),
+                if (!ended)
+                  Positioned.fill(
+                    child: ReactionOverlay(
+                      key: _reactionOverlayKey,
+                      fromCorners: true,
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 

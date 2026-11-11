@@ -111,39 +111,44 @@ class SlideBuilderTypeSettings extends ConsumerWidget {
       ),
       SlideType.openEnded => const _QnaQuestionSettings(),
       SlideType.ranking => const _RankingQuestionSettings(),
+      SlideType.luckydraw => const _LuckydrawSettings(),
     };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SlideBuilderFieldLabel('QUESTION TIMER'),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<int>(
-          value: builder.questionTimeSeconds,
-          decoration: InputDecoration(
-            filled: true,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
-          ),
-          items: [
-            for (final seconds in timerOptions)
-              DropdownMenuItem(
-                value: seconds,
-                child: Text(seconds == 0 ? 'No timer' : '$seconds seconds'),
+        if (builder.type != SlideType.luckydraw) ...[
+          const SlideBuilderFieldLabel('QUESTION TIMER'),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int>(
+            value: builder.questionTimeSeconds,
+            decoration: InputDecoration(
+              filled: true,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 12,
               ),
-          ],
-          onChanged: (seconds) {
-            if (seconds == null) return;
-            builder.questionTimeSeconds = seconds;
-            builder.edit();
-          },
-        ),
-        const SizedBox(height: 20),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9),
+              ),
+            ),
+            items: [
+              for (final seconds in timerOptions)
+                DropdownMenuItem(
+                  value: seconds,
+                  child: Text(seconds == 0 ? 'No timer' : '$seconds seconds'),
+                ),
+            ],
+            onChanged: (seconds) {
+              if (seconds == null) return;
+              builder.questionTimeSeconds = seconds;
+              builder.edit();
+            },
+          ),
+          const SizedBox(height: 20),
+        ],
         questionSettings,
       ],
     );
@@ -170,6 +175,20 @@ class _QnaQuestionSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     'Participants can ask questions and vote for questions from the audience.',
+    style: TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontSize: 13,
+      height: 1.45,
+    ),
+  );
+}
+
+class _LuckydrawSettings extends StatelessWidget {
+  const _LuckydrawSettings();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'The host can draw one random winner from everyone in the live session.',
     style: TextStyle(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       fontSize: 13,

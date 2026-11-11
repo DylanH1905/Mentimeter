@@ -33,6 +33,13 @@ class ParticipantApi extends BaseApi {
     );
   }
 
+  Future<void> sendReaction(String participantId, String reaction) async {
+    await post(
+      '/participant-sessions/$participantId/reactions',
+      body: {'reaction': reaction},
+    );
+  }
+
   Future<void> submitVote(String questionId, dynamic answer) async {
     throw UnimplementedError();
   }

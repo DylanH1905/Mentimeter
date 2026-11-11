@@ -13,6 +13,7 @@ class HostModeratorControls extends StatelessWidget {
     required this.correctAnswerRevealed,
     required this.ending,
     required this.hasJoinCode,
+    required this.expandedPreview,
     required this.livePreview,
     required this.onSelectSlide,
     required this.onStartQuestion,
@@ -29,6 +30,7 @@ class HostModeratorControls extends StatelessWidget {
   final bool correctAnswerRevealed;
   final bool ending;
   final bool hasJoinCode;
+  final bool expandedPreview;
   final Widget livePreview;
   final ValueChanged<SlideModel> onSelectSlide;
   final VoidCallback onStartQuestion;
@@ -83,10 +85,13 @@ class HostModeratorControls extends StatelessWidget {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final previewHeight =
-                      (constraints.maxHeight * .34)
-                          .clamp(132.0, 230.0)
-                          .toDouble();
+                  final previewHeight = expandedPreview
+                      ? (constraints.maxHeight * .72)
+                            .clamp(260.0, 600.0)
+                            .toDouble()
+                      : (constraints.maxHeight * .34)
+                            .clamp(132.0, 230.0)
+                            .toDouble();
                   return SingleChildScrollView(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(

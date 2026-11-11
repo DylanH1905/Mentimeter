@@ -77,6 +77,14 @@ class ParticipantSession extends _$ParticipantSession {
     await _api.sendMessage(participant.id, content);
   }
 
+  Future<void> sendReaction(String reaction) async {
+    final participant = state.participant;
+    if (participant == null) {
+      throw StateError('Join a session before sending a reaction.');
+    }
+    await _api.sendReaction(participant.id, reaction);
+  }
+
   Future<void> submitQnaQuestion(String content) async {
     final participant = state.participant;
     if (participant == null) {

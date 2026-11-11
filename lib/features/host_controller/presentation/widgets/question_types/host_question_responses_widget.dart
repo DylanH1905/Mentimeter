@@ -6,6 +6,7 @@ import 'host_multiple_choice_widget.dart';
 import 'host_qna_widget.dart';
 import 'host_word_cloud_widget.dart';
 import '../host_ranking_widget.dart';
+import '../host_luckydraw_widget.dart';
 
 class HostQuestionResponsesWidget extends StatelessWidget {
   const HostQuestionResponsesWidget({
@@ -34,6 +35,9 @@ class HostQuestionResponsesWidget extends StatelessWidget {
     }
     if (slide.type == 'ranking') {
       return HostRankingWidget(participants: session.participants);
+    }
+    if (slide.type == 'luckydraw') {
+      return HostLuckydrawWidget(participants: session.participants);
     }
 
     final options = slide.configuration['options'];

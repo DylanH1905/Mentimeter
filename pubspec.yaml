@@ -77,6 +77,7 @@ flutter:
   assets:
     - assets/config/
     - assets/icons/
+    - assets/icons/reaction/
     - assets/background/
 
   # An image asset can refer to one or more resolution-specific "variants", see

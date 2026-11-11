@@ -40,6 +40,7 @@ class SlideBuilderPreview extends StatelessWidget {
     'Rating / Scale' => 'Measure opinions on a scale',
     'Q&A' => 'Ask and upvote questions from the audience',
     'Ranking' => 'Show scores from earlier scored questions',
+    'Luckydraw' => 'Randomly draw a winner from live participants',
     _ => 'Invite a written response',
   };
 
@@ -399,14 +400,25 @@ class SlideBuilderPreview extends StatelessWidget {
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.leaderboard_outlined,
-            color: AppColors.lime,
-            size: 36,
-          ),
+          Icon(Icons.leaderboard_outlined, color: AppColors.lime, size: 36),
           SizedBox(height: 8),
           Text(
             'Participant leaderboard',
+            style: TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ],
+      ),
+    ),
+    'Luckydraw' => Container(
+      height: 105,
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.casino_outlined, color: AppColors.lime, size: 36),
+          SizedBox(height: 8),
+          Text(
+            'The host starts the draw',
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
         ],

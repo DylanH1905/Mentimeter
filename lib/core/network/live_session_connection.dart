@@ -7,9 +7,10 @@ import 'package:signalr_netcore/signalr_client.dart';
 /// SignalR subscription for one live session. Events invalidate the local
 /// session snapshot; REST remains the source of truth for reconnect recovery.
 class LiveSessionConnection {
-  LiveSessionConnection({required this.onChanged});
+  LiveSessionConnection({required this.onChanged, this.onReaction});
 
   final Future<void> Function() onChanged;
+  final void Function(String reaction)? onReaction;
   HubConnection? _connection;
   String? _pin;
   bool _disposed = false;
@@ -38,6 +39,11 @@ class LiveSessionConnection {
     _connection = connection;
     connection.on('SessionChanged', (_) async {
       if (!_disposed) await onChanged();
+    });
+    connection.on('Reaction', (arguments) {
+      if (_disposed || arguments == null || arguments.isEmpty) return;
+      final reaction = arguments.first;
+      if (reaction is String) onReaction?.call(reaction);
     });
     connection.onreconnected(({connectionId}) async {
       if (_disposed) return;

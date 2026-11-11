@@ -28,6 +28,9 @@ class HostLiveSlideCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final visibleQuestionTimeSeconds = slide.type == 'luckydraw'
+        ? 0
+        : questionTimeSeconds;
     final type = slide.type == 'open_ended'
         ? 'Q&A'
         : slide.type.replaceAll('_', ' ').toUpperCase();
@@ -145,13 +148,13 @@ class HostLiveSlideCanvas extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    if (questionTimeSeconds > 0 &&
+                    if (visibleQuestionTimeSeconds > 0 &&
                         session.isAcceptingAnswers) ...[
                       const SizedBox(height: 20),
                       Center(
                         child: QuestionCountdown(
                           key: ValueKey(slide.id),
-                          durationInSeconds: questionTimeSeconds,
+                          durationInSeconds: visibleQuestionTimeSeconds,
                         ),
                       ),
                     ],

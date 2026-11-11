@@ -52,10 +52,9 @@ class HostActiveSlideWidget extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final currentIndex = slides.indexWhere((item) => item.id == slide.id);
-      final questionTimeSeconds =
-          (slide.configuration['questionTimeSeconds'] as num?)
-              ?.toInt() ??
-          0;
+      final questionTimeSeconds = slide.type == 'luckydraw'
+          ? 0
+          : (slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0;
       final canStartQuestion =
           questionTimeSeconds > 0 && !session.isAcceptingAnswers;
       final correctOptions = slide.configuration['correctOptions'];
@@ -227,9 +226,7 @@ class HostActiveSlideWidget extends StatelessWidget {
             right: 0,
             child: Center(
               child: FilledButton.icon(
-                onPressed: correctAnswerRevealed
-                    ? null
-                    : onRevealCorrectAnswer,
+                onPressed: correctAnswerRevealed ? null : onRevealCorrectAnswer,
                 icon: Icon(
                   correctAnswerRevealed
                       ? Icons.check_circle_outline_rounded
@@ -264,6 +261,8 @@ class HostActiveSlideWidget extends StatelessWidget {
           correctAnswerRevealed: correctAnswerRevealed,
           ending: ending,
           hasJoinCode: joinPin != null && joinPin!.isNotEmpty,
+          expandedPreview:
+              slide.type == 'open_ended' || slide.type == 'luckydraw',
           livePreview: HostModeratorLivePreview(
             slide: slide,
             slideNumber: currentIndex < 0 ? 1 : currentIndex + 1,
