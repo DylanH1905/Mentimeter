@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mentimeter/features/host_controller/domain/entities/live_entity.dart';
 import 'package:mentimeter/features/host_controller/presentation/widgets/host_live_slide_canvas.dart';
 import 'package:mentimeter/features/host_controller/presentation/widgets/host_moderator_live_preview.dart';
+import 'package:mentimeter/features/presentation/data/models/qna_question_model.dart';
 import 'package:mentimeter/features/presentation/data/models/slide_model.dart';
 
 void main() {
@@ -59,6 +60,64 @@ void main() {
 
     await pumpPreview(true, correctAnswerRevealed: true);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
+  });
+
+  testWidgets('moderator mobile Q&A preview scrolls through questions', (
+    tester,
+  ) async {
+    final questions = List.generate(
+      12,
+      (index) => QnaQuestionModel(
+        id: index + 1,
+        content: 'Question ${index + 1}',
+        participantName: 'Participant ${index + 1}',
+        votesCount: 0,
+        isAnswered: false,
+        hasVoted: false,
+        createdAt: DateTime(2026, 1, index + 1),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 380,
+              height: 240,
+              child: HostModeratorLivePreview(
+                slide: const SlideModel(
+                  id: 2,
+                  order: 1,
+                  type: 'open_ended',
+                  question: 'What would you like to ask?',
+                  configuration: {},
+                ),
+                slideNumber: 2,
+                slideCount: 2,
+                session: LiveEntity(
+                  id: 'session',
+                  title: 'Presentation',
+                  qnaQuestions: questions,
+                ),
+                onSetQnaAnswered: (_, _) {},
+                correctAnswerRevealed: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final firstQuestion = find.text('Question 12');
+    final topBeforeScroll = tester.getTopLeft(firstQuestion).dy;
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(firstQuestion).dy, lessThan(topBeforeScroll));
   });
 
   testWidgets('desktop slide canvas also hides a question before it starts', (

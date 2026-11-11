@@ -117,17 +117,6 @@ class _QnaBoardWidgetState extends State<QnaBoardWidget> {
               ),
             ),
           )
-        else if (widget.isHost)
-          Flexible(
-            fit: FlexFit.loose,
-            child: ListView.separated(
-              shrinkWrap: true,
-              itemCount: visibleQuestions.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) =>
-                  _questionCard(context, visibleQuestions[index]),
-            ),
-          )
         else
           ...visibleQuestions.map(
             (question) => Padding(

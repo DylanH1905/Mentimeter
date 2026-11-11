@@ -530,32 +530,35 @@ class _ParticipantSessionPageState
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Column(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          if (imageUrl is String && imageUrl.isNotEmpty) ...[
-                            Image.network(
-                              imageUrl,
-                              height: 140,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) =>
-                                  const Icon(Icons.broken_image_outlined),
-                            ),
-                            const SizedBox(height: 8),
+                          if (isSelected) ...[
+                            const Icon(Icons.check_circle, size: 18),
+                            const SizedBox(width: 8),
                           ],
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (isSelected) ...[
-                                const Icon(Icons.check_circle, size: 18),
-                                const SizedBox(width: 8),
-                              ],
-                              Flexible(
-                                child: Text(
-                                  entry.value.toString(),
-                                  textAlign: TextAlign.center,
+                          if (imageUrl is String && imageUrl.isNotEmpty) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(5),
+                              child: Image.network(
+                                imageUrl,
+                                width: 32,
+                                height: 32,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.white54,
+                                  size: 20,
                                 ),
                               ),
-                            ],
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          Flexible(
+                            child: Text(
+                              entry.value.toString(),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
                         ],
                       ),
