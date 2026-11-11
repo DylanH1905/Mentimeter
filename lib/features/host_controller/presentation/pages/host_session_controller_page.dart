@@ -44,6 +44,7 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
   bool _startingQuestion = false;
   bool _showChat = false;
   bool _isFullscreen = false;
+  final Set<int> _revealedCorrectAnswerSlideIds = {};
   late final LiveSessionConnection _liveConnection = LiveSessionConnection(
     onChanged: _refresh,
   );
@@ -524,6 +525,7 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       startingQuestion: _startingQuestion,
       ending: _ending,
       isFullscreen: _isFullscreen,
+      correctAnswerRevealed: _revealedCorrectAnswerSlideIds.contains(slide.id),
       onSelectSlide: _selectSlide,
       onStartQuestion: _startQuestion,
       onSetQnaAnswered: _setQnaQuestionAnswered,
@@ -531,6 +533,9 @@ class _HostSessionControllerPageState extends State<HostSessionControllerPage> {
       onToggleFullscreen: _toggleFullscreen,
       onEndSession: _endSession,
       onShowJoinCode: _showJoinCode,
+      onRevealCorrectAnswer: () {
+        setState(() => _revealedCorrectAnswerSlideIds.add(slide.id));
+      },
     );
   }
 

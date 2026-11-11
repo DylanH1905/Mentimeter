@@ -13,11 +13,13 @@ class HostQuestionResponsesWidget extends StatelessWidget {
     required this.slide,
     required this.session,
     required this.onSetQnaAnswered,
+    required this.showCorrectAnswers,
   });
 
   final SlideModel slide;
   final LiveEntity session;
   final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
+  final bool showCorrectAnswers;
 
   @override
   Widget build(BuildContext context) {
@@ -42,11 +44,12 @@ class HostQuestionResponsesWidget extends StatelessWidget {
       optionImageUrls:
           slide.configuration['optionImageUrls'] as List? ?? const [],
       optionCounts: session.optionCounts,
-      correctOptions:
-          (slide.configuration['correctOptions'] as List? ?? const [])
-              .whereType<num>()
-              .map((index) => index.toInt())
-              .toList(),
+      correctOptions: showCorrectAnswers
+          ? (slide.configuration['correctOptions'] as List? ?? const [])
+                .whereType<num>()
+                .map((index) => index.toInt())
+                .toList()
+          : const [],
     );
   }
 }

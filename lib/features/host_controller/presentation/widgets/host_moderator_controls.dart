@@ -9,11 +9,14 @@ class HostModeratorControls extends StatelessWidget {
     required this.currentIndex,
     required this.startingQuestion,
     required this.canStartQuestion,
+    required this.canRevealCorrectAnswer,
+    required this.correctAnswerRevealed,
     required this.ending,
     required this.hasJoinCode,
     required this.livePreview,
     required this.onSelectSlide,
     required this.onStartQuestion,
+    required this.onRevealCorrectAnswer,
     required this.onEndSession,
     required this.onShowJoinCode,
   });
@@ -22,11 +25,14 @@ class HostModeratorControls extends StatelessWidget {
   final int currentIndex;
   final bool startingQuestion;
   final bool canStartQuestion;
+  final bool canRevealCorrectAnswer;
+  final bool correctAnswerRevealed;
   final bool ending;
   final bool hasJoinCode;
   final Widget livePreview;
   final ValueChanged<SlideModel> onSelectSlide;
   final VoidCallback onStartQuestion;
+  final VoidCallback onRevealCorrectAnswer;
   final VoidCallback onEndSession;
   final VoidCallback onShowJoinCode;
 
@@ -140,6 +146,36 @@ class HostModeratorControls extends StatelessWidget {
                                         size: 26,
                                       ),
                                 label: const Text('Start question'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD8F078),
+                                  foregroundColor: const Color(0xFF1C2820),
+                                  minimumSize: const Size.fromHeight(68),
+                                  textStyle: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ] else if (canRevealCorrectAnswer) ...[
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: correctAnswerRevealed
+                                    ? null
+                                    : onRevealCorrectAnswer,
+                                icon: Icon(
+                                  correctAnswerRevealed
+                                      ? Icons.check_circle_outline_rounded
+                                      : Icons.visibility_rounded,
+                                  size: 24,
+                                ),
+                                label: Text(
+                                  correctAnswerRevealed
+                                      ? 'Answer revealed'
+                                      : 'Reveal correct answer',
+                                ),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: const Color(0xFFD8F078),
                                   foregroundColor: const Color(0xFF1C2820),

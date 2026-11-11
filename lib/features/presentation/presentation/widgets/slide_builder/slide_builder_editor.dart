@@ -6,6 +6,7 @@ import '../../../../../core/themes/app_colors.dart';
 import 'slide_builder_fields.dart';
 import 'slide_builder_type.dart';
 import 'slide_builder_slide_list.dart';
+import 'slide_builder_background_settings.dart';
 import 'slide_builder_type_settings.dart';
 
 class SlideBuilderEditor extends ConsumerWidget {
@@ -65,6 +66,8 @@ class SlideBuilderEditor extends ConsumerWidget {
             )),
         const SizedBox(height: 14),
         _panel(context, child: const SlideBuilderTypeSettings()),
+        const SizedBox(height: 14),
+        _panel(context, child: const SlideBuilderBackgroundSettings()),
         const SizedBox(height: 14),
         _panel(
           context,

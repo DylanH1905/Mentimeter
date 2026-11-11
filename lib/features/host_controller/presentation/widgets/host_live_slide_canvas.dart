@@ -14,6 +14,7 @@ class HostLiveSlideCanvas extends StatelessWidget {
     required this.session,
     required this.questionTimeSeconds,
     required this.onSetQnaAnswered,
+    required this.correctAnswerRevealed,
   });
 
   final SlideModel slide;
@@ -22,6 +23,7 @@ class HostLiveSlideCanvas extends StatelessWidget {
   final LiveEntity session;
   final int questionTimeSeconds;
   final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
+  final bool correctAnswerRevealed;
 
   @override
   Widget build(BuildContext context) {
@@ -29,8 +31,25 @@ class HostLiveSlideCanvas extends StatelessWidget {
     final type = slide.type == 'open_ended'
         ? 'Q&A'
         : slide.type.replaceAll('_', ' ').toUpperCase();
+    final isWaitingForQuestionStart =
+        slide.type == 'multiple_choice' &&
+        questionTimeSeconds > 0 &&
+        !session.isAcceptingAnswers;
+    final backgroundImage = slide.configuration['backgroundImage'] as String?;
     return Container(
-      color: const Color(0xFF202D25),
+      decoration: BoxDecoration(
+        color: const Color(0xFF202D25),
+        image: backgroundImage == null
+            ? null
+            : DecorationImage(
+                image: AssetImage(backgroundImage),
+                fit: BoxFit.cover,
+                colorFilter: ColorFilter.mode(
+                  Colors.black.withValues(alpha: .3),
+                  BlendMode.darken,
+                ),
+              ),
+      ),
       alignment: Alignment.center,
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 76),
@@ -41,7 +60,9 @@ class HostLiveSlideCanvas extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
               decoration: BoxDecoration(
-                color: const Color(0xFF29372E),
+                color: backgroundImage == null
+                    ? const Color(0xFF29372E)
+                    : const Color(0xDC29372E),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: Colors.white.withValues(alpha: .08)),
               ),
@@ -60,8 +81,8 @@ class HostLiveSlideCanvas extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'LIVE',
+                      Text(
+                        isWaitingForQuestionStart ? 'WAITING TO START' : 'LIVE',
                         style: TextStyle(
                           color: Color(0xFFD8F078),
                           fontSize: 12,
@@ -89,31 +110,59 @@ class HostLiveSlideCanvas extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  Text(
-                    slide.question,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontSize: 34,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (questionTimeSeconds > 0 && session.isAcceptingAnswers) ...[
-                    const SizedBox(height: 20),
-                    Center(
-                      child: QuestionCountdown(
-                        key: ValueKey(slide.id),
-                        durationInSeconds: questionTimeSeconds,
+                  if (isWaitingForQuestionStart)
+                    SizedBox(
+                      height: 280,
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.hourglass_top_rounded,
+                              color: Color(0xFFD8F078),
+                              size: 40,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Question appears after you start it.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      slide.question,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: Colors.white,
+                        fontSize: 34,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
+                    if (questionTimeSeconds > 0 &&
+                        session.isAcceptingAnswers) ...[
+                      const SizedBox(height: 20),
+                      Center(
+                        child: QuestionCountdown(
+                          key: ValueKey(slide.id),
+                          durationInSeconds: questionTimeSeconds,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 28),
+                    HostQuestionResponsesWidget(
+                      slide: slide,
+                      session: session,
+                      onSetQnaAnswered: onSetQnaAnswered,
+                      showCorrectAnswers: correctAnswerRevealed,
+                    ),
                   ],
-                  const SizedBox(height: 28),
-                  HostQuestionResponsesWidget(
-                    slide: slide,
-                    session: session,
-                    onSetQnaAnswered: onSetQnaAnswered,
-                  ),
                 ],
               ),
             ),

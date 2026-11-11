@@ -12,6 +12,7 @@ class HostModeratorLivePreview extends StatelessWidget {
     required this.slideCount,
     required this.session,
     required this.onSetQnaAnswered,
+    required this.correctAnswerRevealed,
   });
 
   final SlideModel slide;
@@ -19,6 +20,7 @@ class HostModeratorLivePreview extends StatelessWidget {
   final int slideCount;
   final LiveEntity session;
   final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
+  final bool correctAnswerRevealed;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +30,7 @@ class HostModeratorLivePreview extends StatelessWidget {
         : slide.type.replaceAll('_', ' ').toUpperCase();
     final questionTimeSeconds =
         (slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0;
+    final backgroundImage = slide.configuration['backgroundImage'] as String?;
     final isWaitingForQuestionStart =
         slide.type == 'multiple_choice' &&
         questionTimeSeconds > 0 &&
@@ -37,6 +40,16 @@ class HostModeratorLivePreview extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: const Color(0xFF29372E),
+        image: backgroundImage == null
+            ? null
+            : DecorationImage(
+                image: AssetImage(backgroundImage),
+                fit: BoxFit.cover,
+                colorFilter: ColorFilter.mode(
+                  Colors.black.withValues(alpha: .4),
+                  BlendMode.darken,
+                ),
+              ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: .1)),
       ),
@@ -129,6 +142,7 @@ class HostModeratorLivePreview extends StatelessWidget {
                       slide: slide,
                       session: session,
                       onSetQnaAnswered: onSetQnaAnswered,
+                      showCorrectAnswers: correctAnswerRevealed,
                     ),
                   ),
                 ),

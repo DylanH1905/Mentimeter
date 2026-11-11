@@ -50,5 +50,6 @@ class SlideBuilderPreviewPanel extends ConsumerWidget {
         scaleStyle: slide['scaleStyle'] as String,
         slideNumber: number,
         slideCount: count,
+        backgroundImage: slide['backgroundImage'] as String?,
       );
 }

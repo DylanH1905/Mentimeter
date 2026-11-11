@@ -17,6 +17,7 @@ class SlideBuilderPreview extends StatelessWidget {
     required this.scaleStyle,
     required this.slideNumber,
     required this.slideCount,
+    required this.backgroundImage,
   });
 
   final String type;
@@ -31,6 +32,7 @@ class SlideBuilderPreview extends StatelessWidget {
   final String scaleStyle;
   final int slideNumber;
   final int slideCount;
+  final String? backgroundImage;
 
   String get _subtitle => switch (type) {
     'Multiple Choice' => 'Choose one or more answers',
@@ -79,6 +81,16 @@ class SlideBuilderPreview extends StatelessWidget {
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
           color: const Color(0xFF202D25),
+          image: backgroundImage == null
+              ? null
+              : DecorationImage(
+                  image: AssetImage(backgroundImage!),
+                  fit: BoxFit.cover,
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withValues(alpha: .3),
+                    BlendMode.darken,
+                  ),
+                ),
           borderRadius: BorderRadius.circular(18),
           boxShadow: const [
             BoxShadow(
@@ -95,7 +107,9 @@ class SlideBuilderPreview extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(30),
               decoration: BoxDecoration(
-                color: const Color(0xFF29372E),
+                color: backgroundImage == null
+                    ? const Color(0xFF29372E)
+                    : const Color(0xDC29372E),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.white.withValues(alpha: .08)),
               ),

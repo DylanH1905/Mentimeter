@@ -349,6 +349,7 @@ class _ParticipantSessionPageState
   Widget _slideView(SlideModel slide, Map<String, dynamic> session) {
     final questionTimeSeconds =
         (slide.configuration['questionTimeSeconds'] as num?)?.toInt() ?? 0;
+    final backgroundImage = slide.configuration['backgroundImage'] as String?;
     final options = slide.configuration['options'];
     final hasOptions = options is List && options.isNotEmpty;
     final isExpired = _expiredSlideId == slide.id;
@@ -370,9 +371,24 @@ class _ParticipantSessionPageState
             as bool;
 
     return Card(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(36),
-        child: Column(
+      clipBehavior: Clip.antiAlias,
+      color: backgroundImage == null ? null : Colors.transparent,
+      child: Container(
+        decoration: backgroundImage == null
+            ? null
+            : BoxDecoration(
+                image: DecorationImage(
+                  image: AssetImage(backgroundImage),
+                  fit: BoxFit.cover,
+                ),
+              ),
+        child: ColoredBox(
+          color: backgroundImage == null
+              ? Colors.transparent
+              : Colors.white.withValues(alpha: .82),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(36),
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
@@ -576,6 +592,8 @@ class _ParticipantSessionPageState
                 ),
             ],
           ],
+        ),
+          ),
         ),
       ),
     );

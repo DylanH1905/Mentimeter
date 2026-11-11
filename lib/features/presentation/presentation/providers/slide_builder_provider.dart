@@ -39,6 +39,7 @@ class SlideBuilderController extends _$SlideBuilderController {
   int maxWordResponses = 3;
   String answerLength = 'Long (up to 500 characters)';
   int questionTimeSeconds = 0;
+  String? backgroundImage;
 
   @override
   int build() {
@@ -117,6 +118,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     maxWordResponses = 3;
     answerLength = 'Long (up to 500 characters)';
     questionTimeSeconds = 0;
+    backgroundImage = null;
   }
 
   void refresh() => state++;
@@ -178,6 +180,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     'maxWordResponses': maxWordResponses,
     'answerLength': answerLength,
     'questionTimeSeconds': questionTimeSeconds,
+    'backgroundImage': backgroundImage,
   };
 
   Map<String, dynamic> _fromModel(SlideModel model) {
@@ -212,6 +215,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       'answerLength':
           config['answerLength'] as String? ?? 'Long (up to 500 characters)',
       'questionTimeSeconds': config['questionTimeSeconds'] as int? ?? 0,
+      'backgroundImage': config['backgroundImage'] as String?,
     };
   }
 
@@ -233,6 +237,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       'maxWordResponses': slide['maxWordResponses'],
       'answerLength': slide['answerLength'],
       'questionTimeSeconds': slide['questionTimeSeconds'],
+      'backgroundImage': slide['backgroundImage'],
     }),
     'order': order,
   };
@@ -293,6 +298,7 @@ class SlideBuilderController extends _$SlideBuilderController {
     maxWordResponses = slide['maxWordResponses'] as int;
     answerLength = slide['answerLength'] as String;
     questionTimeSeconds = slide['questionTimeSeconds'] as int? ?? 0;
+    backgroundImage = slide['backgroundImage'] as String?;
   }
 
   Future<void> addSlide() => _trackOperation(_addSlide());
@@ -318,6 +324,7 @@ class SlideBuilderController extends _$SlideBuilderController {
       'maxWordResponses': 3,
       'answerLength': 'Long (up to 500 characters)',
       'questionTimeSeconds': 0,
+      'backgroundImage': null,
     };
     slides.add(slide);
     currentSlide = slides.length - 1;

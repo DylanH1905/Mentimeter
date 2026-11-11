@@ -19,6 +19,7 @@ class HostActiveSlideWidget extends StatelessWidget {
     required this.startingQuestion,
     required this.ending,
     required this.isFullscreen,
+    required this.correctAnswerRevealed,
     required this.onSelectSlide,
     required this.onStartQuestion,
     required this.onSetQnaAnswered,
@@ -26,6 +27,7 @@ class HostActiveSlideWidget extends StatelessWidget {
     required this.onToggleFullscreen,
     required this.onEndSession,
     required this.onShowJoinCode,
+    required this.onRevealCorrectAnswer,
   });
 
   final SlideModel slide;
@@ -36,6 +38,7 @@ class HostActiveSlideWidget extends StatelessWidget {
   final bool startingQuestion;
   final bool ending;
   final bool isFullscreen;
+  final bool correctAnswerRevealed;
   final ValueChanged<SlideModel> onSelectSlide;
   final VoidCallback onStartQuestion;
   final void Function(int questionId, bool isAnswered) onSetQnaAnswered;
@@ -43,6 +46,7 @@ class HostActiveSlideWidget extends StatelessWidget {
   final VoidCallback onToggleFullscreen;
   final VoidCallback onEndSession;
   final VoidCallback onShowJoinCode;
+  final VoidCallback onRevealCorrectAnswer;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -54,12 +58,23 @@ class HostActiveSlideWidget extends StatelessWidget {
           0;
       final canStartQuestion =
           questionTimeSeconds > 0 && !session.isAcceptingAnswers;
+      final correctOptions = slide.configuration['correctOptions'];
+      final canRevealCorrectAnswer =
+          slide.type == 'multiple_choice' &&
+          correctOptions is List &&
+          correctOptions.isNotEmpty &&
+          session.isAcceptingAnswers;
       return constraints.maxWidth < 760
-          ? _moderatorView(currentIndex, canStartQuestion)
+          ? _moderatorView(
+              currentIndex,
+              canStartQuestion,
+              canRevealCorrectAnswer,
+            )
           : _presentationView(
               currentIndex,
               questionTimeSeconds,
               canStartQuestion,
+              canRevealCorrectAnswer,
             );
     },
   );
@@ -68,6 +83,7 @@ class HostActiveSlideWidget extends StatelessWidget {
     int currentIndex,
     int questionTimeSeconds,
     bool canStartQuestion,
+    bool canRevealCorrectAnswer,
   ) {
     final previousEnabled = currentIndex > 0;
     final nextEnabled = currentIndex >= 0 && currentIndex < slides.length - 1;
@@ -81,6 +97,7 @@ class HostActiveSlideWidget extends StatelessWidget {
             session: session,
             questionTimeSeconds: questionTimeSeconds,
             onSetQnaAnswered: onSetQnaAnswered,
+            correctAnswerRevealed: correctAnswerRevealed,
           ),
         ),
         Positioned(
@@ -203,11 +220,38 @@ class HostActiveSlideWidget extends StatelessWidget {
               ),
             ),
           ),
+        if (canRevealCorrectAnswer)
+          Positioned(
+            bottom: 20,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: FilledButton.icon(
+                onPressed: correctAnswerRevealed
+                    ? null
+                    : onRevealCorrectAnswer,
+                icon: Icon(
+                  correctAnswerRevealed
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.visibility_rounded,
+                ),
+                label: Text(
+                  correctAnswerRevealed
+                      ? 'Answer revealed'
+                      : 'Reveal correct answer',
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
 
-  Widget _moderatorView(int currentIndex, bool canStartQuestion) => Stack(
+  Widget _moderatorView(
+    int currentIndex,
+    bool canStartQuestion,
+    bool canRevealCorrectAnswer,
+  ) => Stack(
     children: [
       const Positioned.fill(child: ColoredBox(color: Color(0xFF202D25))),
       Positioned.fill(
@@ -216,6 +260,8 @@ class HostActiveSlideWidget extends StatelessWidget {
           currentIndex: currentIndex,
           startingQuestion: startingQuestion,
           canStartQuestion: canStartQuestion,
+          canRevealCorrectAnswer: canRevealCorrectAnswer,
+          correctAnswerRevealed: correctAnswerRevealed,
           ending: ending,
           hasJoinCode: joinPin != null && joinPin!.isNotEmpty,
           livePreview: HostModeratorLivePreview(
@@ -224,9 +270,11 @@ class HostActiveSlideWidget extends StatelessWidget {
             slideCount: slides.length,
             session: session,
             onSetQnaAnswered: onSetQnaAnswered,
+            correctAnswerRevealed: correctAnswerRevealed,
           ),
           onSelectSlide: onSelectSlide,
           onStartQuestion: onStartQuestion,
+          onRevealCorrectAnswer: onRevealCorrectAnswer,
           onEndSession: onEndSession,
           onShowJoinCode: onShowJoinCode,
         ),
